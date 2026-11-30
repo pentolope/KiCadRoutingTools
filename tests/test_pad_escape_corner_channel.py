@@ -34,7 +34,6 @@ from kicad_oracle import find_kicad_cli                  # noqa: E402
 from kicad_parser import parse_kicad_pcb                 # noqa: E402
 from run_utils import check as run_check, evidence, tool  # noqa: E402
 
-RUN_ALL_TIMEOUT = 300
 CLI = find_kicad_cli(warn=False)
 
 
@@ -107,7 +106,7 @@ def stage(work, rule='0.25'):
 def kicad_drc(path):
     out = path + '.drc.json'
     subprocess.run([CLI, 'pcb', 'drc', '--format', 'json', '--severity-all', '-o', out, path],
-                   capture_output=True, text=True, timeout=300)
+                   capture_output=True, text=True)
     with open(evidence(out, 'the kicad-cli report'), encoding='utf-8') as fh:
         rep = json.load(fh)
     return rep.get('violations', []) + rep.get('unconnected_items', [])
@@ -130,7 +129,7 @@ def main():
                       accept=True)
         evidence(out, 'the routed board')
         r = subprocess.run([sys.executable, '-X', 'utf8', tool('check_connected.py'), out,
-                            '--nets', 'SRC'], capture_output=True, text=True, timeout=300)
+                            '--nets', 'SRC'], capture_output=True, text=True)
         check('check_connected ran to a verdict',
               'ALL NETS FULLY CONNECTED' in r.stdout or 'Disconnected' in r.stdout,
               (r.stdout + r.stderr)[-400:])

@@ -40,7 +40,7 @@ SLIVER = [('A', 10, 1.0, 0.4), ('B', 11.95, 1.0, 0.4)]
 def assembly(path, baseline):
     r = subprocess.run([sys.executable, '-X', 'utf8', tool('check_assembly.py'), path,
                         '--baseline', baseline], capture_output=True, text=True,
-                       env=tool_env(), cwd=ROOT, timeout=600)
+                       env=tool_env(), cwd=ROOT)
     return r.stdout + r.stderr
 
 

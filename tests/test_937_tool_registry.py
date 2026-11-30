@@ -40,11 +40,6 @@ sys.path.insert(0, ROOT)
 
 import krt_registry as R                                     # noqa: E402
 
-#: The probe launches one subprocess per tracked non-test .py (240 of them,
-#: ~11 s at 8 workers) and the registry is built once and shared. 300 gives
-#: the same headroom test_798 takes for a far smaller sweep.
-RUN_ALL_TIMEOUT = 300
-
 #: Measured at the commit that added this gate: 71 tools, 31 placement,
 #: 34 routing, 31 combined; when it was restored (#1365): 107 tools, 30
 #: placement, 37 routing, 35 combined. These are FLOORS well under those, not

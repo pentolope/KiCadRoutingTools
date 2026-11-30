@@ -46,8 +46,6 @@ sys.path.insert(0, os.path.join(REPO, 'py_router'))
 sys.path.insert(0, os.path.join(REPO, 'py_placer'))
 sys.path.insert(0, TESTS)
 
-RUN_ALL_TIMEOUT = 300
-
 # (board, ref). Chosen so the SMD-only floor below is met without counting a
 # through-hole part, whose pads legitimately occupy both faces and therefore
 # carry no side claim to contradict.

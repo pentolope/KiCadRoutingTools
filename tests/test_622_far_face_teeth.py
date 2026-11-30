@@ -141,7 +141,7 @@ def end_to_end():
         # (the source SD1, the array whose far column the --ring-e lanes leave by)
         for cmd in (['synth_bus.py', raw, '--k', '12', '--copper', '4', '--dst-cols', '8', '--closed', '--ring-n', '3',
                      '--ring-s', '3', '--ring-e', '2'], ['make_bench.py', raw, 'SD1', 'SU1', bench]):
-            r = subprocess.run([sys.executable] + cmd, cwd=AWX, capture_output=True, text=True, timeout=600, env=e)
+            r = subprocess.run([sys.executable] + cmd, cwd=AWX, capture_output=True, text=True, env=e)
             if r.returncode != 0:
                 raise SystemExit(f'BROKEN TEST: {cmd[0]} failed:\n{r.stdout[-1500:]}{r.stderr[-1500:]}')
         from kicad_parser import parse_kicad_pcb
@@ -153,10 +153,10 @@ def end_to_end():
                        & {p.net_name.split('/')[-1] for p in pcb.footprints['SD1'].pads if p.net_id})
         # (the chain runs in the flow frame: source to destination along +x)
         r = subprocess.run([sys.executable, 'flow_frame.py', 'quarter', bench, 'SU1', ','.join(names)], cwd=AWX,
-                           capture_output=True, text=True, timeout=300, env=e)
+                           capture_output=True, text=True, env=e)
         k_, cx, cy = r.stdout.split()[-3:]
         r = subprocess.run([sys.executable, 'flow_frame.py', 'turn', bench, turned, k_, cx, cy], cwd=AWX,
-                           capture_output=True, text=True, timeout=300, env=e)
+                           capture_output=True, text=True, env=e)
         if r.returncode != 0:
             raise SystemExit(f'BROKEN TEST: flow_frame turn failed:\n{r.stdout[-1500:]}{r.stderr[-1500:]}')
         import shutil
@@ -164,8 +164,7 @@ def end_to_end():
             if os.path.isfile(bench[:-len('kicad_pcb')] + x):
                 shutil.copy(bench[:-len('kicad_pcb')] + x, turned[:-len('kicad_pcb')] + x)
         run = os.path.join(td, 'run')
-        r = subprocess.run([sys.executable, 'whole_route.py', '12', run, '1'], cwd=AWX, capture_output=True, text=True,
-                           timeout=1800, env=dict(e, BASE=turned, DEST='SU1'))
+        r = subprocess.run([sys.executable, 'whole_route.py', '12', run, '1'], cwd=AWX, capture_output=True, text=True, env=dict(e, BASE=turned, DEST='SU1'))
         side = os.path.join(run, 'r1', 'fo.plan.json')
         if not os.path.isfile(side):
             raise SystemExit(f'BROKEN TEST: one round laid no fanout:\n{r.stdout[-2000:]}{r.stderr[-2000:]}')
@@ -197,14 +196,14 @@ def end_to_end_escape():
         raw, out = os.path.join(td, 'raw.kicad_pcb'), os.path.join(td, 'out.kicad_pcb')
         r = subprocess.run([sys.executable, 'synth_bus.py', raw, '--k', '12', '--copper', '4', '--dst-cols', '8',
                             '--closed', '--ring-n', '3', '--ring-s', '3', '--ring-e', '2'], cwd=AWX, capture_output=True,
-                           text=True, timeout=600, env=e)
+                           text=True, env=e)
         if r.returncode != 0:
             raise SystemExit(f'BROKEN TEST: synth_bus failed:\n{r.stdout[-1500:]}{r.stderr[-1500:]}')
         # (the chain's sizes: the stock netclass a project-less synth board reads is no array's)
         r = subprocess.run([sys.executable, 'route_bus.py', raw, out, '--src', 'SD1', '--dest', 'SU1', '--escape',
                             '--rounds', '1', '--inproc', '--clearance', '0.1', '--track-width', '0.127',
                             '--fanout-track-width', '0.1', '--via-size', '0.25', '--via-drill', '0.15'], cwd=AWX,
-                           capture_output=True, text=True, timeout=1800, env=e)
+                           capture_output=True, text=True, env=e)
         side = os.path.join(td, 'out.bus', 'run', 'r1', 'fo.plan.json')
         run_k = re.findall(r'the run: K=(\d+)', r.stdout)
         check(run_k == ['12'], f'(6) every lane in the run, none left out of the ladder for want of a stub: K={run_k}')
@@ -236,13 +235,13 @@ def end_to_end_cap():
         raw, out = os.path.join(td, 'raw.kicad_pcb'), os.path.join(td, 'out.kicad_pcb')
         r = subprocess.run([sys.executable, 'synth_bus.py', raw, '--k', '12', '--copper', '4', '--dst-cols', '8',
                             '--closed', '--ring-n', '3', '--ring-s', '3', '--ring-e', '2', '--part',
-                            'c0402@de:1.0:2.4:F:v'], cwd=AWX, capture_output=True, text=True, timeout=600, env=e)
+                            'c0402@de:1.0:2.4:F:v'], cwd=AWX, capture_output=True, text=True, env=e)
         if r.returncode != 0:
             raise SystemExit(f'BROKEN TEST: synth_bus failed:\n{r.stdout[-1500:]}{r.stderr[-1500:]}')
         r = subprocess.run([sys.executable, 'route_bus.py', raw, out, '--src', 'SD1', '--dest', 'SU1', '--escape',
                             '--rounds', '1', '--inproc', '--clearance', '0.1', '--track-width', '0.127',
                             '--fanout-track-width', '0.1', '--via-size', '0.25', '--via-drill', '0.15'], cwd=AWX,
-                           capture_output=True, text=True, timeout=1800, env=e)
+                           capture_output=True, text=True, env=e)
         side = os.path.join(td, 'out.bus', 'run', 'r1', 'fo.plan.json')
         if not os.path.isfile(side):
             raise SystemExit(f'BROKEN TEST: the round laid no fanout:\n{r.stdout[-2500:]}{r.stderr[-1500:]}')

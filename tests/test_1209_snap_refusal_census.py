@@ -37,8 +37,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from run_utils import check, evidence, tool    # noqa: E402
 
-RUN_ALL_TIMEOUT = 900
-
 ESP = os.path.join(ROOT, 'kicad_files', 'esp_prog.kicad_pcb')
 TIGARD = os.path.join(ROOT, 'kicad_files', 'tigard.kicad_pcb')
 POSE = tool('place_pose.py')

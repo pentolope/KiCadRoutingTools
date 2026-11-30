@@ -40,7 +40,7 @@ def test_cli_accepts_and_loads_the_file():
         res = subprocess.run([sys.executable, str(ROOT / 'py_router' / 'route_planes.py'),
                               str(BOARD), '--nets', 'GND', '--plane-layers', 'B.Cu',
                               '--dry-run', '--net-clearances', path],
-                             capture_output=True, text=True, timeout=600)
+                             capture_output=True, text=True)
     assert res.returncode == 0, res.stdout[-2000:] + res.stderr[-2000:]
     assert 'Loaded per-net clearances for 1/' in res.stdout, res.stdout[-2000:]
 

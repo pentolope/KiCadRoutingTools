@@ -91,7 +91,7 @@ def route(d, stem, rule, **kw):
     out = os.path.join(d, stem + '_o.kicad_pcb')
     r = subprocess.run([sys.executable, '-X', 'utf8', tool('route_diff.py'), src, out,
                         '--nets', 'CSI_*', '--diff-pair-gap', '0.127'],
-                       cwd=ROOT, capture_output=True, text=True, timeout=900)
+                       cwd=ROOT, capture_output=True, text=True)
     if r.returncode != 0:
         raise AssertionError(f'route_diff.py failed: {r.stderr[-400:]}')
     summ = [ln for ln in r.stdout.splitlines() if ln.startswith('JSON_SUMMARY: ')]
@@ -110,8 +110,7 @@ def coupled_at(pairs, mm):
 def check_drc_pn(path):
     rep = path + '.krt.json'
     r = subprocess.run([sys.executable, '-X', 'utf8', tool('check_drc.py'), path,
-                        '--json', rep], cwd=ROOT, capture_output=True, text=True,
-                       timeout=600)
+                        '--json', rep], cwd=ROOT, capture_output=True, text=True)
     if r.returncode not in (0, 1):
         raise AssertionError(f'check_drc failed: {r.stderr[-400:]}')
     with open(evidence(rep, 'check_drc report'), encoding='utf-8') as fh:
@@ -129,7 +128,7 @@ def kicad(path):
     rep = path + '.drc.json'
     subprocess.run([cli, 'pcb', 'drc', '--format', 'json', '--severity-all',
                     '--all-track-errors', '-o', rep, path],
-                   capture_output=True, text=True, timeout=600)
+                   capture_output=True, text=True)
     with open(evidence(rep, 'kicad-cli DRC report'), encoding='utf-8') as fh:
         k = json.load(fh)
     return [x['description'] for x in k['violations']

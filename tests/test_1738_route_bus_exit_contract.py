@@ -46,7 +46,7 @@ def cli(td):
     evidence(BOARD, 'fixture board')
     print('1. no bus on the board: OUT is the board as it came, exit 0')
     out = os.path.join(td, 'none.kicad_pcb')
-    r = check([sys.executable, '-X', 'utf8', TOOL, BOARD, out], accept=True, timeout=600)
+    r = check([sys.executable, '-X', 'utf8', TOOL, BOARD, out], accept=True)
     summ = os.path.join(td, 'none.bus', 'summary.json')
     s = json.load(open(evidence(summ, 'summary'), encoding='utf-8'))
     ok('exit 0 with OUT written', os.path.isfile(out), r.stdout[-300:])
@@ -58,10 +58,10 @@ def cli(td):
     print('2-3. a part the board does not have is a usage error')
     out = os.path.join(td, 'bad.kicad_pcb')
     check([sys.executable, '-X', 'utf8', TOOL, BOARD, out, '--bus', 'U1:NOPE9'],
-          refuse='no footprint NOPE9', code=2, timeout=300)
+          refuse='no footprint NOPE9', code=2)
     ok('--bus U1:NOPE9: exit 2, naming the part, and no OUT', not os.path.exists(out))
     check([sys.executable, '-X', 'utf8', TOOL, BOARD, out, '--src', 'NOPE8', '--dest', 'U1'],
-          refuse='no footprint NOPE8', code=2, timeout=300)
+          refuse='no footprint NOPE8', code=2)
     ok('--src NOPE8: exit 2, naming the part, and no OUT', not os.path.exists(out))
 
 

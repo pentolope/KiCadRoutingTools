@@ -26,8 +26,6 @@ ambiguous because only one side of it is lit.
 import os
 import sys
 
-RUN_ALL_TIMEOUT = 300
-
 _TESTS = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(_TESTS)
 for _p in (ROOT, _TESTS, os.path.join(ROOT, 'py_router'),

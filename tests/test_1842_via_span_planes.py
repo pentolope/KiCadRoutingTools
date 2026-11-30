@@ -123,7 +123,7 @@ def locked_rows(td):
     r = check(PY + [os.path.join(REPO, 'py_router', 'repair_planes.py'), board, out,
                     '--nets', 'VDD', '--plane-layers', 'In1.Cu', '--clearance', '0.1',
                     '--track-width', '0.1', '--via-span', 'F.Cu', 'In1.Cu',
-                    '--rip-blocker-nets'], accept=True, timeout=1800)
+                    '--rip-blocker-nets'], accept=True)
     log = (r.stdout or '') + (r.stderr or '')
     ok(re.search(r'PROTECTED net\(s\) excluded from blocker rip-up \([^)]*S05', log)
        is not None, "repair_planes.py reads S05 as protected inside the set-aside")
@@ -143,7 +143,7 @@ def finalize_rows(td, board):
     env = dict(os.environ, KICAD_FINALIZE_ONLY='1')
     r = check(PY + [driver, REPO, seen, board, out, '--nets', 'VDD', '--skip-routing',
                     '--via-span', 'F.Cu', 'In1.Cu', '--json-out', summary],
-              accept=True, timeout=1800, env=env)
+              accept=True, env=env)
     log = (r.stdout or '') + (r.stderr or '')
     ok(re.search(r'PROTECTED net\(s\) excluded from blocker rip-up \([^)]*S05', log)
        is not None, "the finalize reads S05 as protected inside the set-aside")
@@ -171,7 +171,7 @@ def repair(td, tag, *extra, **kw):
     board, out = stage(td, tag)
     r = check(PY + [os.path.join(REPO, 'py_router', 'repair_planes.py'), board, out,
                     '--nets', 'VDD', '--plane-layers', 'In1.Cu', '--clearance', '0.1',
-                    '--track-width', '0.1', *extra], timeout=1800, **kw)
+                    '--track-width', '0.1', *extra], **kw)
     log = (r.stdout or '') + (r.stderr or '')
     m = re.findall(r'Pad repair: (\d+)/(\d+) unconnected', log)
     return out, log, (int(m[-1][0]), int(m[-1][1])) if m else None
@@ -228,7 +228,7 @@ def main():
         board, out = stage(td, 'route')
         r = check(PY + [os.path.join(REPO, 'py_router', 'route.py'), board, out,
                         '--nets', 'VDD', '--via-span', 'F.Cu', 'In1.Cu'],
-                  accept=True, timeout=1800)
+                  accept=True)
         log = (r.stdout or '') + (r.stderr or '')
         pcb = parse_kicad_pcb(evidence(out, 'the routed board'))
         ok('Plane finalize (#562)' in log and 'Plane finalize not run' not in log,

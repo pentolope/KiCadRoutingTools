@@ -39,7 +39,6 @@ sys.path.insert(0, TESTS)
 sys.path.insert(0, os.path.join(REPO, 'py_router'))
 import run_utils  # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 PY = [sys.executable, '-X', 'utf8', '-B']
 BOARD = 'glasgow_revC.kicad_pcb'
 REF, PAD_A, PAD_B = 'J5', '27', '29'

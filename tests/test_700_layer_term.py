@@ -23,8 +23,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kicad_parser import parse_kicad_pcb                    # noqa: E402
 from placement import escape                                # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
-
 BOARDS = ('rp2350_fpga_eensy_prePlane', 'glasgow_revC', 'tigard', 'watchy',
           'ulx3s', 'esp_prog', 'kit-dev-coldfire-xilinx_5213',
           'interf_u_plane', 'lvds_converter_dualclk', 'qfn_csi_underpad_diff',

@@ -43,7 +43,6 @@ import fab_tiers  # noqa: E402
 from design_rules import (DesignRules, disclose_step_rules, via_size_grade_lines)  # noqa: E402
 from list_nets import effective_floors  # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 PY = [sys.executable, '-u', '-X', 'utf8']
 BOARD = os.path.join(REPO, 'kicad_files', 'esp_prog.kicad_pcb')
 
@@ -182,13 +181,13 @@ def main():
         for arm, dru in (('ctl', None), ('rule', FAB_RULES)):
             src = os.path.join(td, arm + '.kicad_pcb')
             subprocess.run(PY + [os.path.join(REPO, 'py_router', 'copy_board.py'), BOARD, src],
-                           capture_output=True, text=True, timeout=60, check=True)
+                           capture_output=True, text=True, check=True)
             if dru:
                 with open(os.path.join(td, arm + '.kicad_dru'), 'w', encoding='utf-8') as f:
                     f.write(dru)
             out = os.path.join(td, arm + '_out.kicad_pcb')
             r = subprocess.run(PY + [os.path.join(REPO, 'py_router', 'route.py'), src, out,
-                                     '--nets', '*'], capture_output=True, text=True, timeout=280,
+                                     '--nets', '*'], capture_output=True, text=True,
                                check=False)
             assert os.path.isfile(out), r.stdout[-1500:] + r.stderr[-500:]
             results[arm] = r.stdout

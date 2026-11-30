@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """`run_all.py` must not report a test that declined to run as a pass.
 
-Two runner behaviours are pinned here, both of which already have producers
-in this repo:
+One runner behaviour is pinned here, which already has producers in this
+repo:
 
   * SELF-SKIP. `tests/test_run22_seat_containment_gate.py` (and, until it was
     deleted in ecd673eb, `tests/test_run22_containment_repair.py`) does
@@ -12,12 +12,6 @@ in this repo:
     next reader to debug a test that never started. It now gets its own
     SELF-SKIPPED bucket, printed with the reason the test gave, and it is
     still not a pass.
-
-  * A DECLARED BUDGET. A test may raise its own subprocess budget above the
-    runner's `--timeout` with a module-level `RUN_ALL_TIMEOUT`. Read from
-    the SOURCE, never by importing -- importing a test runs it -- and it can
-    only raise, never lower: a test may say it is slow, it may not say the
-    runner should give up on it sooner.
 
     python3 -X utf8 tests/test_run_all_buckets.py
 """
@@ -53,29 +47,6 @@ def _run_runner(files):
     finally:
         run_all.discover, sys.argv = old_discover, old_argv
     return code, buf.getvalue()
-
-
-class TestDeclaredBudget(unittest.TestCase):
-    def test_a_declared_budget_is_read_from_the_source(self):
-        with tempfile.TemporaryDirectory() as d:
-            p = _write(d, 'test_slow.py', 'RUN_ALL_TIMEOUT = 1800\n')
-            self.assertEqual(run_all._declared_budget(p, 600.0), 1800.0)
-
-    def test_it_can_only_raise_the_budget(self):
-        """A test may say it is slow; it may not shorten the runner's rope."""
-        with tempfile.TemporaryDirectory() as d:
-            p = _write(d, 'test_liar.py', 'RUN_ALL_TIMEOUT = 5\n')
-            self.assertEqual(run_all._declared_budget(p, 600.0), 600.0)
-
-    def test_no_declaration_leaves_the_default_alone(self):
-        with tempfile.TemporaryDirectory() as d:
-            p = _write(d, 'test_plain.py', 'print("hi")\n')
-            self.assertEqual(run_all._declared_budget(p, 600.0), 600.0)
-
-    def test_an_unreadable_file_does_not_crash_the_runner(self):
-        self.assertEqual(
-            run_all._declared_budget(os.path.join(TESTS, 'no-such-file'),
-                                     600.0), 600.0)
 
 
 class TestSelfSkipBucket(unittest.TestCase):

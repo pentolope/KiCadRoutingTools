@@ -45,7 +45,6 @@ from placement import heights  # noqa: E402
 from test_1603_body_in_board import (DESIGNED, FIXTURE, PLACED, T, assembly, at,  # noqa: E402
                                      box, low, quiet, synthetic)
 
-RUN_ALL_TIMEOUT = 600
 READING = 11.93     # J3's band reading at the pose it is drawn at
 TOL = 0.1           # how far inside the edge its body may stand (#1659)
 failures = []

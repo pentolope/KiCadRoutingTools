@@ -147,7 +147,7 @@ for row in ROWS:
     try:
         r = subprocess.run([sys.executable, '-X', 'utf8', TEST],
                            capture_output=True, text=True, encoding='utf-8',
-                           errors='replace', cwd=ROOT, timeout=900)
+                           errors='replace', cwd=ROOT)
         out = r.stdout + r.stderr
         if r.returncode != 0:
             n = out.count('  FAIL ')

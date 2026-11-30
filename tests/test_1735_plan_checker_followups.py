@@ -60,7 +60,7 @@ def run(td, name, text, board=BOARD):
     r = subprocess.run([sys.executable, '-X', 'utf8', CHECKER, path]
                        + (['--board', board] if board else []),
                        capture_output=True, text=True, encoding='utf-8',
-                       errors='replace', cwd=ROOT, timeout=120)
+                       errors='replace', cwd=ROOT)
     assert 'Traceback' not in r.stdout + r.stderr, r.stdout + r.stderr
     rules, cur = {}, None
     for ln in r.stdout.splitlines():

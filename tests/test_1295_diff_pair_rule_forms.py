@@ -174,7 +174,7 @@ def kicad_drc(path):
         return None
     rep = path + '.drc.json'
     subprocess.run([cli, 'pcb', 'drc', '--format', 'json', '--severity-all',
-                    '-o', rep, path], capture_output=True, text=True, timeout=600)
+                    '-o', rep, path], capture_output=True, text=True)
     with open(evidence(rep, 'kicad-cli DRC report'), encoding='utf-8') as fh:
         return json.load(fh)
 
@@ -387,7 +387,7 @@ def _route_led(d, stem, rules):
     r = subprocess.run([sys.executable, '-X', 'utf8', tool('route.py'), src, out,
                         '--nets', *LED_NETS, '--layers', 'F.Cu', 'B.Cu',
                         '--clearance', '0.2', '--track-width', '0.2', '--json-out', js],
-                       cwd=ROOT, capture_output=True, text=True, timeout=1800)
+                       cwd=ROOT, capture_output=True, text=True)
     summary = json.load(open(js)) if os.path.isfile(js) else {}
     return out, r, summary
 

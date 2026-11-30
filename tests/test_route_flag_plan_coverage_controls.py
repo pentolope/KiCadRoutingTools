@@ -139,7 +139,7 @@ class NegativeControls(unittest.TestCase):
         # (KRT_REGISTRY_ROOT) and the converter tables from the copy.
         kw.setdefault('env', dict(os.environ, KRT_REGISTRY_ROOT=_ROOT))
         return run_utils.check([sys.executable, '-X', 'utf8', gate, fixture],
-                               cwd=self.tmp, timeout=300, **kw)
+                               cwd=self.tmp, **kw)
 
     def test_0_the_unmutated_copy_passes(self):
         """The precondition: without it, a refusal below could be the COPY's

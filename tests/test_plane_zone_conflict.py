@@ -174,7 +174,7 @@ def run():
         proc = subprocess.run(
             [sys.executable, os.path.join(ROOT_DIR, 'py_router', 'route_planes.py'), BOARD, out,
              "--nets", "NOSUCHNET", "--plane-layers", "B.Cu"],
-            capture_output=True, text=True, cwd=ROOT_DIR, timeout=600)
+            capture_output=True, text=True, cwd=ROOT_DIR)
         combined = proc.stdout + proc.stderr
         check("Traceback" not in combined,
               "an engine exit that writes no board must not raise from the "

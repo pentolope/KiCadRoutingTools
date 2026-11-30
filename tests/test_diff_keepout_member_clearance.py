@@ -157,7 +157,7 @@ def _route_diff(board, *extra):
     r = subprocess.run([sys.executable, "-X", "utf8", "py_router/route_diff.py", board, out,
                         "--nets", "/CLK+", "/CLK-"] + list(extra),
                        cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
-                       errors="replace", env=ENV, timeout=900)
+                       errors="replace", env=ENV)
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
     summary = json.loads(r.stdout.split("JSON_SUMMARY: ", 1)[1].splitlines()[0])
     assert summary["routed_diff_pairs"] == ["/CLK"], summary["routed_diff_pairs"]
@@ -193,7 +193,7 @@ def _kicad_items_not_allowed(board):
         return None
     out = board + ".drc.json"
     subprocess.run([cli, "pcb", "drc", "--format", "json", "--severity-all",
-                    "--output", out, board], capture_output=True, timeout=600)
+                    "--output", out, board], capture_output=True)
     with open(out, encoding="utf-8") as f:
         return sum(v["type"] == "items_not_allowed" for v in json.load(f)["violations"])
 

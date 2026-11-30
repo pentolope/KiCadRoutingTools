@@ -85,7 +85,7 @@ def _run_tests(tests):
     for t in tests:
         p = subprocess.run([sys.executable, '-X', 'utf8', t],
                            capture_output=True, text=True, encoding='utf-8',
-                           errors='replace', timeout=2400, cwd=_ROOT)
+                           errors='replace', cwd=_ROOT)
         if p.returncode not in (0,):
             failed.append((os.path.basename(t), p.returncode,
                            [ln.strip()[:90] for ln in

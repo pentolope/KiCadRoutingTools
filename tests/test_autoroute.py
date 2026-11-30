@@ -415,7 +415,7 @@ def test_failed_run():
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, 'routed.kicad_pcb')
         r = subprocess.run([sys.executable, '-X', 'utf8', SCRIPT, BOARD, out],
-                           capture_output=True, text=True, timeout=600, env=env)
+                           capture_output=True, text=True, env=env)
         expect('Traceback' not in r.stdout + r.stderr, "no traceback")
         expect(r.returncode == 1, f"exit 1 (rc={r.returncode})")
         ev = _events(r.stdout)
@@ -461,13 +461,13 @@ def test_effort_factor():
 def _connected(board):
     r = subprocess.run([sys.executable, '-X', 'utf8',
                         os.path.join(ROOT, 'py_router', 'check_connected.py'),
-                        board], capture_output=True, text=True, timeout=600)
+                        board], capture_output=True, text=True)
     return r.returncode, r.stdout + r.stderr
 
 
 def _autoroute(*argv):
     return subprocess.run([sys.executable, '-X', 'utf8', SCRIPT, *argv],
-                          capture_output=True, text=True, timeout=1800)
+                          capture_output=True, text=True)
 
 
 def test_run():

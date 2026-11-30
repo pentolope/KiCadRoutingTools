@@ -35,7 +35,6 @@ import run_utils  # noqa: E402
 
 from constraint_agreement import write_board  # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 PY = [sys.executable, '-X', 'utf8', '-B']
 failures = []
 

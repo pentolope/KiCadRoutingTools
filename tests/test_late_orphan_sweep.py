@@ -176,7 +176,7 @@ def _route(inp, out, sweep_on):
            '--nets', 'DPA_P',
            '--layers', 'F.Cu', 'B.Cu', '--track-width', '0.2',
            '--clearance', '0.2', '--via-size', '0.6', '--via-drill', '0.3']
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=600,
+    r = subprocess.run(cmd, capture_output=True, text=True,
                        env=env, cwd=_ROOT)
     return r
 
@@ -241,7 +241,7 @@ def _route_all(inp, out):
          os.path.join(_ROOT, 'py_router', 'route.py'), inp, out,
          '--nets', '*', '--layers', 'F.Cu', 'B.Cu', '--track-width', '0.2',
          '--clearance', '0.2', '--via-size', '0.6', '--via-drill', '0.3'],
-        capture_output=True, text=True, timeout=600, cwd=_ROOT)
+        capture_output=True, text=True, cwd=_ROOT)
 
 
 def test_sweep_runs_on_the_nothing_to_route_early_exit():

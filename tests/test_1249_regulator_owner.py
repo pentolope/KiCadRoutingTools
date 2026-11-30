@@ -51,8 +51,6 @@ for _sub in ('py_router', 'py_tools', 'py_placer'):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-RUN_ALL_TIMEOUT = 600
-
 ESP = os.path.join(ROOT, 'kicad_files', 'esp_prog.kicad_pcb')
 LAP5 = os.path.join(ROOT, 'tests', 'fixtures', 'run25',
                     'esp_prog_lap5.kicad_pcb')

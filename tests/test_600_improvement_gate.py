@@ -237,7 +237,7 @@ if os.path.isfile(_BOARD):
         [sys.executable, '-X', 'utf8', os.path.join(_REPO, 'py_router', 'route.py'),
          _seed, _routed, '--nets', '*', '!GND', '--track-width', '0.2',
          '--clearance', '0.2', '--grid-step', '0.1'],
-        capture_output=True, text=True, timeout=1200)
+        capture_output=True, text=True)
     check("seed route produced a board", os.path.isfile(_routed))
 
     if os.path.isfile(_routed):

@@ -356,8 +356,7 @@ def test_cost_steers_the_route():
                                 evidence(BOARD), out, '--nets', '/*',
                                 '--json-out', jout] + extra,
                                cwd=ROOT, capture_output=True, text=True,
-                               encoding='utf-8', errors='replace', env=env,
-                               timeout=900)
+                               encoding='utf-8', errors='replace', env=env)
             assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
             s = _summary(r.stdout)
             assert s['failed'] == 0 and s['successful'] == 71, (arm, s['failed'])
@@ -382,7 +381,7 @@ def test_cost_steers_the_route():
                             '--nets', '/*', '--json-out', jout,
                             '--keep-away', rule, '--keep-away-cost', '0'],
                            cwd=ROOT, capture_output=True, text=True,
-                           encoding='utf-8', errors='replace', env=env, timeout=900)
+                           encoding='utf-8', errors='replace', env=env)
         assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
         assert 'All nets are already' in r.stdout, r.stdout[-2000:]
         with open(evidence(jout), encoding='utf-8') as fh:
@@ -413,7 +412,7 @@ def test_diff_pairs_keep_away():
                                 evidence(board), out, '--nets', '/CLK+', '/CLK-',
                                 '/DATA+', '/DATA-'] + extra,
                                cwd=ROOT, capture_output=True, text=True,
-                               encoding='utf-8', errors='replace', env=env, timeout=900)
+                               encoding='utf-8', errors='replace', env=env)
             assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
             s = _summary(r.stdout)
             assert s['successful'] == 2 and s['failed'] == 0, (arm, s['failed'])

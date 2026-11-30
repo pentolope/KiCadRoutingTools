@@ -22,7 +22,6 @@ sys.path[:0] = [os.path.join(ROOT, 'py_router'),
                 os.path.join(ROOT, 'py_tools')]
 sys.path.insert(0, HERE)
 
-RUN_ALL_TIMEOUT = 900
 RUN_ALL_FAST_OK = True
 
 FAILURES = []

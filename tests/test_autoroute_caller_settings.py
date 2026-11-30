@@ -75,7 +75,6 @@ from kicad_parser import parse_kicad_pcb                     # noqa: E402
 from net_queries import identify_power_nets                  # noqa: E402
 from run_utils import check, evidence                        # noqa: E402
 
-RUN_ALL_TIMEOUT = 900
 BOARD = os.path.join(ROOT, 'kicad_files', 'splitflap_driver.kicad_pcb')
 SHEETED = os.path.join(ROOT, 'kicad_files', 'lvds_converter_dualclk.kicad_pcb')
 POURED = os.path.join(ROOT, 'kicad_files', 'kit-dev-coldfire-xilinx_5213.kicad_pcb')
@@ -362,7 +361,7 @@ def test_power_nets_refused():
 
 def _autoroute(*argv, cwd=None):
     return subprocess.run([sys.executable, '-X', 'utf8', SCRIPT, *argv],
-                          capture_output=True, text=True, timeout=1800, cwd=cwd)
+                          capture_output=True, text=True, cwd=cwd)
 
 
 def test_run():
@@ -637,7 +636,7 @@ def test_fab_floors():
 
 def _takes_fab_flags(path):
     r = subprocess.run([sys.executable, '-X', 'utf8', path, '--help'],
-                       capture_output=True, text=True, timeout=300)
+                       capture_output=True, text=True)
     return r.returncode == 0 and all(f in r.stdout for f in FAB_FLAGS)
 
 

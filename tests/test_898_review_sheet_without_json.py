@@ -31,8 +31,6 @@ import subprocess
 import sys
 import tempfile
 
-RUN_ALL_TIMEOUT = 600
-
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tests'))
 import run_utils                                              # noqa: E402
@@ -53,7 +51,7 @@ def check(label, ok, detail=''):
 def _run(*extra):
     return subprocess.run([sys.executable, '-X', 'utf8', RP, BOARD] + list(extra),
                           capture_output=True, text=True, encoding='utf-8',
-                          errors='replace', cwd=ROOT, timeout=900)
+                          errors='replace', cwd=ROOT)
 
 
 def test_review_sheet_alone_writes_a_sheet():

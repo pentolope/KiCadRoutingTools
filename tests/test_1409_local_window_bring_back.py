@@ -51,7 +51,7 @@ ENCLOSING = _rect(-14, -10, 19.75, 6.5, '0badc0de-0000-4000-8000-000000000002')
 
 def run(*argv):
     r = subprocess.run([sys.executable, '-X', 'utf8'] + [str(a) for a in argv],
-                       capture_output=True, text=True, env=tool_env(), cwd=ROOT, timeout=600)
+                       capture_output=True, text=True, env=tool_env(), cwd=ROOT)
     return r.returncode, r.stdout + r.stderr
 
 

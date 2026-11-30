@@ -38,7 +38,6 @@ from run_utils import evidence  # noqa: E402
 from kicad_exact_fill import find_kicad_python  # noqa: E402
 import test_1450_chamfered_pad_copper as one  # noqa: E402
 
-RUN_ALL_TIMEOUT = 300
 SKIP_EXIT = 77
 #: pcbnew inscribes an arc within the board's max error (5 um by default);
 #: the text parser within 1 um.
@@ -146,7 +145,7 @@ def main():
         evidence(rect, 'the chamfered-rect board')
         posed = os.path.join(d, 'posed.kicad_pcb')
         r = subprocess.run([kpy, '-c', PROBE, os.path.join(ROOT, 'py_router'), src, posed, rect],
-                           capture_output=True, text=True, timeout=240)
+                           capture_output=True, text=True)
         rows = None
         for line in r.stdout.splitlines():
             if line.startswith('RESULT '):

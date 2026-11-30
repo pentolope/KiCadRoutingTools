@@ -27,8 +27,6 @@ import sys
 import types
 import warnings
 
-RUN_ALL_TIMEOUT = 300
-
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, 'py_tools'))

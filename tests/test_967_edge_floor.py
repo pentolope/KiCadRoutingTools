@@ -63,7 +63,7 @@ class EdgeFloor(unittest.TestCase):
             args += ['--board-edge-clearance=' + floor]
         args += list(extra) + list(verbs)
         result = subprocess.run(args, cwd=ROOT, capture_output=True,
-                                text=True, encoding='utf-8', timeout=90)
+                                text=True, encoding='utf-8')
         self.assertNotIn('Traceback', result.stdout + result.stderr)
         self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
         summaries = [json.loads(s.split(': ', 1)[1]) for s in result.stdout.splitlines()

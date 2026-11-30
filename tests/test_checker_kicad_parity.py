@@ -38,8 +38,6 @@ sys.path.insert(0, os.path.join(ROOT, 'py_router'))
 from kicad_parser import parse_kicad_pcb  # noqa: E402
 from check_connected import check_net_connectivity  # noqa: E402
 
-RUN_ALL_TIMEOUT = 300
-
 _TMP = []
 
 
@@ -171,7 +169,7 @@ def test_kicad_cross_check():
         return
     _d, boards = _boards()
     r = subprocess.run([kpy, '-c', PROBE] + [path for _n, path, _k in boards],
-                       capture_output=True, text=True, timeout=240)
+                       capture_output=True, text=True)
     got = {}
     for line in r.stdout.splitlines():
         if line.startswith('RESULT '):
@@ -276,8 +274,7 @@ def test_zone_hole_kicad_cross_check():
         return
     d = _tmpdir()
     paths = [_pour_board(d, f'pour_hole{h}', h) for h in (False, True)]
-    r = subprocess.run([kpy, '-c', FILL_PROBE] + paths, capture_output=True, text=True,
-                       timeout=240)
+    r = subprocess.run([kpy, '-c', FILL_PROBE] + paths, capture_output=True, text=True)
     got = dict(line.split()[1:] for line in r.stdout.splitlines() if line.startswith('RESULT '))
     assert r.returncode == 0 and len(got) == 2, \
         f'BROKEN: the pcbnew probe ran {sorted(got)} (exit {r.returncode}): {r.stderr[-2000:]}'

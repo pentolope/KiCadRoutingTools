@@ -37,8 +37,6 @@ from routing_config import GridRouteConfig, GridCoord   # noqa: E402
 from synth import make_pcb, make_seg                    # noqa: E402
 import route_planes                                     # noqa: E402
 
-RUN_ALL_TIMEOUT = 120
-
 LAYER = 'In1.Cu'
 PLANE_NET, FOREIGN_NET = 1, 2
 CLEARANCE = 0.2

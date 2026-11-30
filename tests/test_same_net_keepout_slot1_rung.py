@@ -263,7 +263,7 @@ def row_e2e(td):
                         os.path.join(ROOT, 'py_router', 'route.py'), board,
                         '--output', out, '--nets', 'B',
                         '--same-net-pad-clearance', str(SNPC)],
-                       capture_output=True, text=True, cwd=ROOT, timeout=600,
+                       capture_output=True, text=True, cwd=ROOT,
                        env=dict(os.environ, KICAD_OBSTACLE_AUDIT='1', PYTHONUTF8='1'))
     log = r.stdout + r.stderr
     audits = re.findall(r'^\s+(BALANCED|LEAK/DESYNC)\b', log, re.M)

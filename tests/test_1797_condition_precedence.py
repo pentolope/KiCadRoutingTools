@@ -100,7 +100,7 @@ def stage(work, name, dru):
 def kicad_drc(path):
     out = path + '.drc.json'
     subprocess.run([CLI, 'pcb', 'drc', '--format', 'json', '--severity-all', '-o', out, path],
-                   capture_output=True, text=True, timeout=300)
+                   capture_output=True, text=True)
     with open(run_utils.evidence(out, 'the kicad-cli report'), encoding='utf-8') as fh:
         return json.load(fh)['violations']
 

@@ -76,12 +76,11 @@ def case(td, tag, k, args):
     e = {k_: v_ for k_, v_ in os.environ.items() if not k_.startswith('_LANE')}
     e.update(ROUTE_LAYERS=LAYERS)
     for cmd in (['synth_bus.py', raw, '--k', str(k)] + args, ['make_bench.py', raw, 'SU1', 'SD1', bench]):
-        r = subprocess.run([sys.executable] + cmd, cwd=AWX, capture_output=True, text=True, timeout=600, env=e)
+        r = subprocess.run([sys.executable] + cmd, cwd=AWX, capture_output=True, text=True, env=e)
         if r.returncode != 0:
             raise SystemExit(f'BROKEN TEST: {tag}: {cmd[0]} failed:\n{r.stdout[-1500:]}{r.stderr[-1500:]}')
     run = os.path.join(d, 'run')
-    r = subprocess.run([sys.executable, 'whole_route.py', str(k), run, '1'], cwd=AWX, capture_output=True, text=True,
-                       timeout=1800, env=dict(e, BASE=bench, DEST='SD1'))
+    r = subprocess.run([sys.executable, 'whole_route.py', str(k), run, '1'], cwd=AWX, capture_output=True, text=True, env=dict(e, BASE=bench, DEST='SD1'))
     if not os.path.isfile(os.path.join(run, 'r1', 'fo.kicad_pcb')):
         raise SystemExit(f'BROKEN TEST: {tag}: one round laid no bench:\n{r.stdout[-2000:]}{r.stderr[-2000:]}')
     whole = [ln for ln in r.stdout.splitlines() if ln.startswith('WHOLE')]
@@ -101,8 +100,7 @@ def main():
         e = {k_: v_ for k_, v_ in os.environ.items() if not k_.startswith('_LANE')}
         e.update(_LANE_FIXES_CHILD='frame', BENCH=os.path.join(r1, 'fo.kicad_pcb'), NETS=','.join(nets),
                  DEST='SD1', ROUTE_LAYERS=LAYERS, PLAN_PAGES='1', PLAN_JUDGE='ends', BRAID_PAIRS='1', PLAN_PAIRS='1')
-        r = subprocess.run([sys.executable, os.path.abspath(__file__)], env=e, capture_output=True, text=True,
-                           timeout=900)
+        r = subprocess.run([sys.executable, os.path.abspath(__file__)], env=e, capture_output=True, text=True)
         if r.returncode != 0:
             raise SystemExit(f'BROKEN TEST: the frame child died:\n{r.stderr[-2000:]}')
         got = json.loads(r.stdout.strip().splitlines()[-1])

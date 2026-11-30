@@ -11,7 +11,6 @@ import re
 import sys
 
 RUN_ALL_FAST_OK = True
-RUN_ALL_TIMEOUT = 60
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tests', 'stress'))

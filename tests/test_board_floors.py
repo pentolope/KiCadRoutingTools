@@ -279,8 +279,7 @@ def _q3_routing_half_uses_the_same_resolver():
         for fn, argv, edge in mains:
             out = os.path.join(tmp, 'o_' + fn.replace('.py', '') + '.kicad_pcb')
             r = subprocess.run([sys.executable, '-X', 'utf8', fn] + argv(z, out),
-                               cwd=ROOT, capture_output=True, text=True,
-                               timeout=300)
+                               cwd=ROOT, capture_output=True, text=True)
             lines = [ln.strip() for ln in (r.stdout or '').splitlines()
                      if ln.startswith('--hole-to-hole-clearance not given')
                      or ln.startswith('--board-edge-clearance not given')]

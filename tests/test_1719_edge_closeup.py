@@ -34,7 +34,6 @@ for _p in ('py_tools', 'py_router', 'py_placer', 'tests'):
 
 import run_utils                                              # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 BOARD = os.path.join(ROOT, 'kicad_files', 'tigard.kicad_pcb')
 REF = 'J7'                  # a 4-pin 1.00 mm side-entry header, south edge
 TOOL = os.path.join(ROOT, 'py_tools', 'edge_closeup.py')

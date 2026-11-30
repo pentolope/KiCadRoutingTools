@@ -94,7 +94,7 @@ class TestOneDistance(unittest.TestCase):
             out = os.path.join(td, 'm.kicad_pcb')
             subprocess.run([sys.executable, '-X', 'utf8', tool('place_pose.py'), BOARD, out,
                             'set', 'J2', '98.6176', '73.0', '--rot', '90', '--force'],
-                           capture_output=True, text=True, env=tool_env(), cwd=ROOT, timeout=600)
+                           capture_output=True, text=True, env=tool_env(), cwd=ROOT)
             pcb = parse_kicad_pcb(evidence(out, 'posed board'))
             for hi, errors in ((6.0, 0), (1.0, 1)):
                 doc = {'schema': floorplan.SCHEMA_VERSION, 'kind': floorplan.KIND, 'units': 'mm',

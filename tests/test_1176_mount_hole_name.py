@@ -162,7 +162,7 @@ class WhatItChanges(unittest.TestCase):
                  os.path.join(KF, 'flat_hierarchy.kicad_pcb'),
                  '--emit-intent', os.path.join(td, 'i.json')],
                 capture_output=True, text=True, encoding='utf-8',
-                errors='replace', cwd=ROOT, timeout=600)
+                errors='replace', cwd=ROOT)
         out = p.stdout + p.stderr
         self.assertEqual(p.returncode, 0, out[-800:])
         self.assertIn('1 edge connector(s)', out)

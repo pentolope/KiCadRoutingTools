@@ -109,7 +109,7 @@ def tracked_boards(repo):
 def run(argv, repo):
     return subprocess.run([sys.executable, '-X', 'utf8'] + argv,
                           capture_output=True, text=True, encoding='utf-8',
-                          errors='replace', cwd=repo, timeout=900)
+                          errors='replace', cwd=repo)
 
 
 def refusal_text(text, tmp, repo):

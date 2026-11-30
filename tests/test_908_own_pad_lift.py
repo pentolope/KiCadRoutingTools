@@ -53,8 +53,6 @@ from kicad_parser import parse_kicad_pcb, Segment, Pad, Net, PCBData, Footprint
 from check_drc import (graphic_effective_nets, graphic_own_pad_nets,
                        graphic_item_label)
 
-RUN_ALL_TIMEOUT = 900
-
 
 def _synthetic():
     """A 2-pad part whose own graphic touches pad 1, plus a foreign track that

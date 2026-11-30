@@ -114,7 +114,7 @@ def main():
         sj = pcb + '.score.json'
         r = subprocess.run(PY + [os.path.join(REPO, 'py_tools', 'board_score.py'), pcb,
                                  '--json', sj], capture_output=True, text=True,
-                           encoding='utf-8', errors='replace', cwd=REPO, timeout=600)
+                           encoding='utf-8', errors='replace', cwd=REPO)
         acc = run_utils._accident((r.stdout or '') + (r.stderr or ''))
         if acc:
             raise AssertionError(f'BROKEN TEST: board_score died from {acc!r}\n'

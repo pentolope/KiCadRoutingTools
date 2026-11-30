@@ -38,7 +38,6 @@ from qfn_fanout import generate_qfn_fanout, _widen_power_stub_legs  # noqa: E402
 from qfn_fanout.types import FanoutStub                           # noqa: E402
 from synth import make_pad                                        # noqa: E402
 
-RUN_ALL_TIMEOUT = 300
 BOARD = os.path.join(ROOT, 'kicad_files', 'tigard.kicad_pcb')
 fails = []
 

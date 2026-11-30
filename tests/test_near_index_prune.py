@@ -36,8 +36,6 @@ from kicad_parser import parse_kicad_pcb    # noqa: E402
 import pose_score                           # noqa: E402
 from placement import quench                # noqa: E402
 
-RUN_ALL_TIMEOUT = 900
-
 BOARD = os.path.join(ROOT, 'kicad_files', 'splitflap_driver.kicad_pcb')
 
 

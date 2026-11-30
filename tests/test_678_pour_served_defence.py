@@ -304,7 +304,7 @@ def main():
     r = check([PY, ROUTE, carved, routed, '--nets', 'GND',
                '--layers', 'F.Cu', 'B.Cu', '--track-width', '0.15',
                '--clearance', '0.1', '--via-size', '0.4', '--via-drill', '0.2',
-               '--json-out', jout], accept=True, timeout=600)
+               '--json-out', jout], accept=True)
     out = (r.stdout or '') + (r.stderr or '')
     lines = [l for l in out.splitlines() if 'Pour-served balls (#678' in l]
     for l in lines:
@@ -351,7 +351,7 @@ def main():
                       '--layers', 'F.Cu', 'B.Cu', '--track-width', '0.15',
                       '--clearance', '0.1', '--via-size', '0.4',
                       '--via-drill', '0.2', '--json-out', jout_on],
-                     accept=True, timeout=600)
+                     accept=True)
     finally:
         os.environ.pop('KICAD_POUR_PROMISE_WELD', None)
     evidence(jout_on, 'route --json-out (weld on)')

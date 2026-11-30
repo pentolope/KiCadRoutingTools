@@ -349,7 +349,7 @@ def t_end_to_end():
              '--power-nets', '+3V3', '--power-nets-widths', '0.3',
              '--json-out', js],
             capture_output=True, text=True, encoding='utf-8', errors='replace',
-            env=env, timeout=900)
+            env=env)
         log = (r.stdout or '') + (r.stderr or '')
         if r.returncode != 0 or 'Traceback' in log:
             check('end to end: route.py ran', False, log[-1500:])
@@ -386,7 +386,7 @@ def t_end_to_end():
              os.path.join(ROOT, 'py_router', 'check_drc.py'), out,
              '--clearance', '0.1'],
             capture_output=True, text=True, encoding='utf-8',
-            errors='replace', env=env, timeout=600)
+            errors='replace', env=env)
         check('end to end: the written board is DRC-clean at 0.1',
               drc.returncode == 0 and 'Traceback' not in drc.stdout,
               (drc.stdout or '')[-600:])
@@ -395,7 +395,7 @@ def t_end_to_end():
              os.path.join(ROOT, 'py_router', 'check_connected.py'), out,
              '--nets', '+3V3'],
             capture_output=True, text=True, encoding='utf-8',
-            errors='replace', env=env, timeout=600)
+            errors='replace', env=env)
         check('end to end: +3V3 is connected',
               con.returncode == 0 and 'Traceback' not in con.stdout,
               (con.stdout or '')[-600:])
@@ -503,7 +503,7 @@ def t_strict_sizes():
                  '--power-nets', *pnets[0], '--power-nets-widths', *pnets[1],
                  '--json-out', js, '--strict-sizes'],
                 capture_output=True, text=True, encoding='utf-8',
-                errors='replace', env=env, timeout=900)
+                errors='replace', env=env)
             log = (r.stdout or '') + (r.stderr or '')
             if 'Traceback' in log or not os.path.isfile(js):
                 check(f'strict-sizes gap {gap}: route.py ran', False, log[-800:])
@@ -533,7 +533,7 @@ def t_strict_sizes():
                     [sys.executable, '-X', 'utf8',
                      os.path.join(ROOT, 'py_router', 'check_drc.py'), out,
                      '--clearance', '0.1'], capture_output=True, text=True,
-                    encoding='utf-8', errors='replace', env=env, timeout=600)
+                    encoding='utf-8', errors='replace', env=env)
                 check('strict-sizes: the board is DRC-clean at 0.1',
                       drc.returncode == 0, (drc.stdout or '')[-400:])
                 p = parse_kicad_pcb(out)

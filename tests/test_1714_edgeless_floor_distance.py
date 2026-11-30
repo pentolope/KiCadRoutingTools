@@ -43,7 +43,6 @@ from placement import heights  # noqa: E402
 from test_1603_body_in_board import FIXTURE, quiet, synthetic  # noqa: E402
 from test_1634_emit_overhang_distance import variants  # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 READING = 11.93     # J3's distance past the east edge where the fixture draws it
 failures = []
 

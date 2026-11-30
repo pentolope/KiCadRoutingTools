@@ -38,7 +38,6 @@ import run_utils  # noqa: E402
 from placement import heights  # noqa: E402
 from test_1603_body_in_board import FIXTURE, T, box, low, quiet  # noqa: E402
 
-RUN_ALL_TIMEOUT = 900
 #: where the synthetic body at board depth starts along J3's own +x: its pads end
 #: at 2.54, so this keeps them a millimetre inside it
 BODY_X0 = 3.54

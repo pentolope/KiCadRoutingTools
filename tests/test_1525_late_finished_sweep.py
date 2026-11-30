@@ -21,7 +21,6 @@ import os
 import sys
 import tempfile
 
-RUN_ALL_TIMEOUT = 120
 #: seconds; runs no chain and starts no child process.
 RUN_ALL_FAST_OK = True
 

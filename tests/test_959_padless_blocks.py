@@ -40,8 +40,6 @@ for _sub in ('', 'py_router', 'py_tools', 'py_placer'):
 import run_utils                                            # noqa: E402
 from kicad_parser import parse_kicad_pcb                    # noqa: E402
 
-RUN_ALL_TIMEOUT = 900
-
 ESP = os.path.join(REPO, 'kicad_files', 'esp_prog.kicad_pcb')
 LOGOS = ['#00000000-0000-0000-0000-00005a3b5201',
          '#00000000-0000-0000-0000-00005d8c51dd',

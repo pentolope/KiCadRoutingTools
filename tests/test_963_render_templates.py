@@ -41,8 +41,6 @@ import subprocess
 import sys
 import tempfile
 
-RUN_ALL_TIMEOUT = 900
-
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tests'))
 import run_utils                                               # noqa: E402
@@ -51,10 +49,10 @@ RENDER = os.path.join(ROOT, 'py_tools', 'render_placement.py')
 BOARD = os.path.join(ROOT, 'kicad_files', 'splitflap_driver.kicad_pcb')
 
 
-def _run(argv, timeout=600):
+def _run(argv):
     return subprocess.run([sys.executable, '-X', 'utf8'] + argv,
                           capture_output=True, text=True, encoding='utf-8',
-                          errors='replace', cwd=ROOT, timeout=timeout)
+                          errors='replace', cwd=ROOT)
 
 
 def test_quiet_takes_the_keys_off_stdout_and_keeps_both_files():

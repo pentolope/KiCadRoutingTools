@@ -38,7 +38,6 @@ import run_utils  # noqa: E402
 from test_1603_body_in_board import FIXTURE, quiet  # noqa: E402
 from test_1692_bent_edge_body_floor import WEST, arc, drawn, line  # noqa: E402
 
-RUN_ALL_TIMEOUT = 300
 #: the apex of each arc stands this far past its 20 mm chord
 SAGS = (0.7, 1.0, 1.3, 1.6, 2.0, 2.3, 2.6, 3.1, 3.7, 4.3)
 failures = []

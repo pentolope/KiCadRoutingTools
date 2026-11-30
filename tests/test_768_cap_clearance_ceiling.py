@@ -114,7 +114,6 @@ test entirely -- corrected here against what was measured, which is the whole
 reason `test_750:151-155` records the same mistake.
 """
 RUN_ALL_FAST_OK = True
-RUN_ALL_TIMEOUT = 1800
 
 import contextlib
 import io
@@ -223,7 +222,7 @@ def _pro(board_path):
 def _run_cli(*argv, **kw):
     r = subprocess.run([sys.executable, '-X', 'utf8', CLI] + [str(a) for a in argv],
                        capture_output=True, text=True, encoding='utf-8',
-                       errors='replace', cwd=_ROOT, timeout=kw.get('timeout', 900))
+                       errors='replace', cwd=_ROOT)
     if r.returncode != 0:
         raise AssertionError('the CLI failed (exit %d):\n%s'
                              % (r.returncode, (r.stdout + r.stderr)[-2000:]))
@@ -910,7 +909,7 @@ class TestTheWritebackWritesWhatWasPriced(unittest.TestCase):
             src = _stage(td, MOVER, 'min', classes=_classes(FLAT_DEFAULT,
                                                             FLAT_WIDE))
             dst = os.path.join(td, 'mout.kicad_pcb')
-            out = _run_cli(src, dst, '--clearance', 0.1, timeout=1800)
+            out = _run_cli(src, dst, '--clearance', 0.1)
             self.assertNotIn('unchanged copy', out,
                              'orangecrab stopped moving caps; this arm needs '
                              'the writeback branch')

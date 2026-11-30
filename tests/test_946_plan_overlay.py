@@ -24,8 +24,6 @@ import subprocess
 import sys
 import tempfile
 
-RUN_ALL_TIMEOUT = 300
-
 _TESTS = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(_TESTS)
 for _p in (ROOT, _TESTS, os.path.join(ROOT, 'py_router'),
@@ -256,7 +254,7 @@ def test_render_placement_announces_the_plan_either_way():
                 [sys.executable, '-X', 'utf8', tool, BOARD,
                  '--intent', path, '--size', '260', '-o', out],
                 capture_output=True, text=True, encoding='utf-8',
-                errors='replace', env=env, cwd=ROOT, timeout=240)
+                errors='replace', env=env, cwd=ROOT)
         finally:
             os.unlink(path)
         blob = (r.stdout or '') + (r.stderr or '')

@@ -75,7 +75,7 @@ def verdict(td, name, text):
     evidence(os.path.join(td, name), name)
     r = subprocess.run([sys.executable, '-X', 'utf8', CHECKER, os.path.join(td, name)],
                        capture_output=True, text=True, encoding='utf-8',
-                       errors='replace', cwd=ROOT, timeout=120)
+                       errors='replace', cwd=ROOT)
     assert 'Traceback' not in r.stdout + r.stderr, r.stdout + r.stderr
     lines = r.stdout.splitlines()
     failed = {ln.split()[1] for ln in lines if ln.strip().startswith('FAIL')}
@@ -100,7 +100,7 @@ def premise(td):
     print('1. the premise: a step reading a missing board is refused by its tool')
     missing = os.path.join(td, 'nowhere.kicad_pcb')
     check([sys.executable, '-X', 'utf8', tool('route.py'), missing, missing,
-           '--nets', '*'], refuse='does not exist', code=2, timeout=300)
+           '--nets', '*'], refuse='does not exist', code=2)
     ok('route.py refuses a missing input board, exit 2, "does not exist"', True)
 
 

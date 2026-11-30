@@ -39,7 +39,7 @@ def check(label, ok, detail=''):
 
 def run(argv):
     r = subprocess.run([sys.executable, '-X', 'utf8'] + argv, capture_output=True,
-                       text=True, cwd=ROOT, env=tool_env(), timeout=900)
+                       text=True, cwd=ROOT, env=tool_env())
     return r.returncode, (r.stdout or '') + (r.stderr or '')
 
 

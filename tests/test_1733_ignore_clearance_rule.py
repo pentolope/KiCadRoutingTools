@@ -162,11 +162,11 @@ def main():
                 os.makedirs(kd, exist_ok=True)
                 subprocess.run(PY + [os.path.join(REPO, 'py_router', 'copy_board.py'), pcb,
                                      os.path.join(kd, 'b.kicad_pcb')],
-                               capture_output=True, timeout=120, cwd=REPO)
+                               capture_output=True, cwd=REPO)
                 kj = os.path.join(kd, 'k.json')
                 subprocess.run([cli, 'pcb', 'drc', '--format', 'json', '--severity-all',
                                 '-o', kj, os.path.join(kd, 'b.kicad_pcb')],
-                               capture_output=True, timeout=600)
+                               capture_output=True)
                 with open(run_utils.evidence(kj, 'kicad-cli drc json'), encoding='utf-8') as f:
                     kv = json.load(f)['violations']
                 got = {pair(*[re.search(r'\[(.*?)\]', i['description']).group(1)

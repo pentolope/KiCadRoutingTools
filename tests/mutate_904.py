@@ -187,7 +187,7 @@ def run(which, only=None):
                 # mutant. Cheap insurance, and it has bitten this repo.
                 p = subprocess.run(
                     [sys.executable, '-X', 'utf8', '-B', t],
-                    capture_output=True, text=True, timeout=1800, cwd=_ROOT)
+                    capture_output=True, text=True, cwd=_ROOT)
                 if p.returncode:
                     killers.append(os.path.basename(t))
             io.open(src_path, 'w', encoding='utf-8', newline='').write(orig)

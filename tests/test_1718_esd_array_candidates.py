@@ -43,7 +43,6 @@ from kicad_parser import parse_kicad_pcb                      # noqa: E402
 from placement.emc_roles import emc_roles                     # noqa: E402
 from run_utils import evidence                                # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 ARRAY_BOARD = os.path.join(ROOT, 'kicad_files',
                            'rp2350_fpga_eensy_prePlane.kicad_pcb')
 PINLESS_BOARD = os.path.join(ROOT, 'kicad_files', 'esp_prog.kicad_pcb')

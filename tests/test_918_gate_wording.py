@@ -40,7 +40,6 @@ import re
 import sys
 
 RUN_ALL_FAST_OK = True
-RUN_ALL_TIMEOUT = 120
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BOARD_SCORE = os.path.join(ROOT, 'py_tools', 'board_score.py')

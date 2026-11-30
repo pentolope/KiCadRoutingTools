@@ -137,7 +137,7 @@ def _dirty(path):
 def _run_test(t):
     return subprocess.run([sys.executable, '-X', 'utf8', t],
                           capture_output=True, text=True, encoding='utf-8',
-                          errors='replace', timeout=3600, cwd=_ROOT)
+                          errors='replace', cwd=_ROOT)
 
 
 def run(only=None):

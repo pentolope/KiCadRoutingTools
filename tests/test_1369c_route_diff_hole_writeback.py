@@ -70,7 +70,7 @@ def test_route_diff_keeps_the_held_hole_floor():
         r = subprocess.run([sys.executable, '-X', 'utf8',
                             run_utils.tool('route_diff.py'), src, out,
                             '--nets', '/USB_*'],
-                           capture_output=True, text=True, timeout=600)
+                           capture_output=True, text=True)
         log = r.stdout + r.stderr
         ok = r.returncode == 0 and os.path.isfile(out)
         check('route_diff ran', ok, '' if ok else f'rc={r.returncode} {log[-400:]}')

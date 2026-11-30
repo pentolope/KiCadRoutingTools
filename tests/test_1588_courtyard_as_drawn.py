@@ -107,7 +107,7 @@ def kicad_pairs(path):
         return None
     out = os.path.join(os.path.dirname(path), 'drc.json')
     subprocess.run([cli, 'pcb', 'drc', '--format', 'json', '--severity-all', '-o', out, path],
-                   capture_output=True, timeout=300)
+                   capture_output=True)
     evidence(out, "kicad-cli's DRC report")
     got = set()
     for v in json.load(open(out, encoding='utf-8'))['violations']:

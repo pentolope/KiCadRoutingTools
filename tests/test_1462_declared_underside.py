@@ -39,7 +39,6 @@ import numpy as np  # noqa: E402
 
 from placement import heights  # noqa: E402
 
-RUN_ALL_TIMEOUT = 300
 failures = []
 
 

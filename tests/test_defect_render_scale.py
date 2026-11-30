@@ -197,7 +197,7 @@ if os.path.isfile(_board):
          os.path.join(REPO, 'py_tools', 'render_placement.py'), _board,
          '--defect-json', _rec('live.json', sha=_sha), '--size', '1600',
          '-o', _out + os.sep, '--json-out', _js],
-        capture_output=True, text=True, timeout=900)
+        capture_output=True, text=True)
     ok = os.path.isfile(_js)
     check('the render runs and writes its JSON', ok,
           (p.stdout or '')[-300:] + (p.stderr or '')[-300:])
@@ -289,7 +289,7 @@ if os.path.isfile(_board):
              os.path.join(REPO, 'py_tools', 'render_placement.py'), _board,
              '--quiet', '--gate', '--json-out', js,
              '-o', os.path.join(_D, 'gate_panels') + os.sep, *extra],
-            capture_output=True, text=True, timeout=900,
+            capture_output=True, text=True,
             env=dict(os.environ, PYTHONPATH=REPO, KRT_NO_BANNER='1'))
         return pr, json.load(open(js, encoding='utf-8'))
 

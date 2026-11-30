@@ -42,7 +42,6 @@ from check_drc import check_pad_segment_overlap, check_pad_via_overlap  # noqa: 
 import autoroute as AP  # noqa: E402
 from synth import make_pad, make_net, make_pcb  # noqa: E402
 
-RUN_ALL_TIMEOUT = 300
 CU = ['F.Cu', 'In1.Cu', 'In2.Cu', 'B.Cu']
 N, PITCH, BALL = 6, 0.5, 0.3     # too tight to surface-escape: inner balls drill
 CLEARANCE = 0.1

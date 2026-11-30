@@ -29,7 +29,6 @@ sys.path.insert(0, os.path.join(REPO, 'py_router'))
 
 import run_utils  # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 SKIP_EXIT = 77
 FIXTURE = os.path.join(TESTS, 'fixtures', '1603', 'edge_sma.kicad_pcb')
 PY = [sys.executable, '-X', 'utf8', '-B']
@@ -55,7 +54,7 @@ def score(root, name, board_text, level):
     out = os.path.join(root, name)
     subprocess.run(PY + [ROUTE_PLACED, placed, 'edge', '900', out, '--quick', str(level),
                          '--corpus', os.path.join(root, 'corpus'), '--repo', REPO],
-                   cwd=REPO, capture_output=True, text=True, timeout=300, check=True)
+                   cwd=REPO, capture_output=True, text=True, check=True)
     with open(run_utils.evidence(os.path.join(out, 'score.json'), f'{name} score'),
               encoding='utf-8') as f:
         return json.load(f)

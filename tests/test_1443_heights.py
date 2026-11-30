@@ -45,7 +45,6 @@ import numpy as np  # noqa: E402
 import run_utils  # noqa: E402
 from placement import heights  # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 FIXTURE = os.path.join(TESTS, 'fixtures', '1443', 'module_cover.kicad_pcb')
 failures = []
 

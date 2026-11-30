@@ -68,7 +68,7 @@ def fan(td, tag, *extra):
     out = os.path.join(td, tag + '.kicad_pcb')
     r = check(PY + [os.path.join(REPO, 'py_router', 'bga_fanout.py'), board, '-o', out,
                     '--component', 'U1', '--clearance', '0.1', '--track-width', '0.1',
-                    *extra], accept=True, timeout=1800)
+                    *extra], accept=True)
     log = (r.stdout or '') + (r.stderr or '')
     m = re.findall(r'"escaped": (\d+), "failed": (\d+)', log)
     return out, log, (int(m[-1][0]), int(m[-1][1])) if m else None

@@ -371,7 +371,7 @@ with tempfile.TemporaryDirectory() as d:
         else:
             r = subprocess.run([_kp, '-X', 'utf8', os.path.abspath(__file__)],
                                capture_output=True, text=True, encoding='utf-8',
-                               errors='replace', timeout=600)
+                               errors='replace')
             for ln in r.stdout.splitlines():
                 if ln.startswith('  ') or ln.startswith('3.'):
                     print('  [KiCad python]' + ln)

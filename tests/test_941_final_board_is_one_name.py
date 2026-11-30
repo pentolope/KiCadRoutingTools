@@ -25,7 +25,6 @@ import re
 import sys
 
 RUN_ALL_FAST_OK = True
-RUN_ALL_TIMEOUT = 120
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILL = os.path.join(ROOT, '.claude', 'skills', 'plan-pcb-routing', 'SKILL.md')

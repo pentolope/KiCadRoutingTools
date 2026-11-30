@@ -44,8 +44,6 @@ from check_drc import segment_pad_gap                              # noqa: E402
 from synth import make_pad, make_pcb, make_seg                     # noqa: E402
 import single_ended_routing as ser                                 # noqa: E402
 
-RUN_ALL_TIMEOUT = 120
-
 CLR = 0.19
 NET_W = 0.3
 NARROW = 0.15

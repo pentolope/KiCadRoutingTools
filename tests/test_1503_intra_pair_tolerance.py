@@ -25,7 +25,6 @@ REPO = os.path.dirname(TESTS)
 sys.path.insert(0, TESTS)
 import run_utils  # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 PY = [sys.executable, '-X', 'utf8']
 BOARD = os.path.join('kicad_files', 'qfn_csi_underpad_diff.kicad_pcb')
 RULE = ('(version 1)\n(rule "csi pair skew"\n  (condition "A.inDiffPair(\'*CSI*\')")\n'

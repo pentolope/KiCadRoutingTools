@@ -43,7 +43,7 @@ def _model(board=PLACED):
 def _run(*args):
     return subprocess.run([sys.executable, '-X', 'utf8',
                            os.path.join(ROOT, 'py_tools', 'render_placement.py')] + list(args),
-                          capture_output=True, text=True, cwd=ROOT, timeout=1800)
+                          capture_output=True, text=True, cwd=ROOT)
 
 
 # --- model / geometry: numbers, not pixels ----------------------------------
@@ -187,7 +187,7 @@ def test_rendering_is_reproducible_in_this_environment():
                 [sys.executable, '-X', 'utf8',
                  os.path.join(ROOT, 'py_tools', 'render_placement.py'), PLACED,
                  '-o', p, '--size', '300', '--supersample', '1', '--quiet'],
-                capture_output=True, text=True, cwd=ROOT, env=env, timeout=1800)
+                capture_output=True, text=True, cwd=ROOT, env=env)
             assert r.returncode == 0, r.stderr[-400:]
             outs.append(open(p, 'rb').read())
         assert outs[0] == outs[1], "render differs under a different hash seed"

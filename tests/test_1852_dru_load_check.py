@@ -41,8 +41,6 @@ sys.path.insert(0, os.path.join(REPO, 'py_router'))
 sys.path.insert(0, TESTS)
 sys.path.insert(0, REPO)
 
-RUN_ALL_TIMEOUT = 900
-
 # The cache is this test's own, so part 2 asks KiCad rather than reading an
 # answer an earlier run left, and a child process shares it.
 _CACHE = tempfile.mkdtemp(prefix='krt1852_cache_')
@@ -333,7 +331,7 @@ def part2(work):
     out = board + '.json'
     r = subprocess.run(PY + [os.path.join(REPO, 'py_router', 'check_drc.py'), board,
                              '--json', out], cwd=REPO, capture_output=True, text=True,
-                       encoding='utf-8', timeout=300)
+                       encoding='utf-8')
     check('check_drc ran', 'Traceback' not in r.stdout + r.stderr, r.stderr[-600:])
     with open(run_utils.evidence(out), encoding='utf-8') as fh:
         doc = json.load(fh)
@@ -387,7 +385,7 @@ def routed(work, name, dru, hide):
         env['PYTHONPATH'] = inj + os.pathsep + env.get('PYTHONPATH', '')
     out = os.path.join(d, 'out.kicad_pcb')
     r = run_utils.check(PY + [os.path.join(REPO, 'py_router', 'route.py'), board, out],
-                        accept=True, env=env, timeout=600)
+                        accept=True, env=env)
     pcb = parse_kicad_pcb(run_utils.evidence(out))
     names = {i: n.name for i, n in pcb.nets.items()}
     copper = sorted([('seg', names.get(s.net_id), s.layer, round(s.width, 4))

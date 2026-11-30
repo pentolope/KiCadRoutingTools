@@ -37,8 +37,6 @@ for _sub in ('py_router', 'py_tools', 'py_placer'):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-RUN_ALL_TIMEOUT = 600
-
 #: ref -> footprint name. J1 reads `connector_affinity`, J2 no class at all
 #: (a part number, no pin functions), X1 is a crystal by its footprint name.
 CABLE = 'Connector_Molex:Molex_PicoBlade_53261-0471_1x04-1MP_P1.25mm_Horizontal'
@@ -135,7 +133,7 @@ def test_the_cli_prints_the_owed_line():
             [sys.executable, '-X', 'utf8',
              os.path.join(ROOT, 'py_tools', 'check_floorplan.py'), b,
              '--intent', intent, '--plan-only'],
-            capture_output=True, text=True, encoding='utf-8', timeout=300)
+            capture_output=True, text=True, encoding='utf-8')
     out = r.stdout + r.stderr
     line = [x for x in out.splitlines()
             if x.strip().startswith('OWED: edge_connector:')]

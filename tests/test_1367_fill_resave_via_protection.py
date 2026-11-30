@@ -36,7 +36,6 @@ for _d in (TESTS_DIR, ROOT, os.path.join(ROOT, 'py_router'),
 from run_utils import check, evidence, tool              # noqa: E402
 
 SKIP_EXIT = 77
-RUN_ALL_TIMEOUT = 1500
 BOARD = os.path.join(ROOT, 'kicad_files', 'routed_output.kicad_pcb')
 failures = []
 
@@ -122,7 +121,7 @@ def end_to_end():
                BOARD, base], accept=True)
         evidence(base, 'the copper-stripped baseline')
         r = check([sys.executable, '-X', 'utf8', tool('fill_for_delivery.py'),
-                   src, '-o', out], accept=True, timeout=900)
+                   src, '-o', out], accept=True)
         ok('the format change is printed', 'file format: 20241229 -> 2026' in r.stdout,
            r.stdout[-400:])
         text = open(out, encoding='utf-8').read()

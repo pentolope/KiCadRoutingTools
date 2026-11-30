@@ -164,7 +164,7 @@ def test_cli_ledger_is_field_for_field_the_baseline(tmpdir):
         [sys.executable, '-X', 'utf8', os.path.join('py_router', 'bga_fanout.py'),
          BOARD, '--component', 'U9', '--output', out],
         capture_output=True, text=True, encoding='utf-8', errors='replace',
-        cwd=ROOT, timeout=900)
+        cwd=ROOT)
     check(p.returncode == 0, f'rc 0 (got {p.returncode})')
     docs = _summaries(p.stdout)
     check(len(docs) == 1, f'exactly one JSON_SUMMARY (got {len(docs)})')
@@ -195,13 +195,13 @@ def test_the_deadline_flag_is_gone(tmpdir):
              board, '--component', comp, '--deadline', '4',
              '--output', os.path.join(tmpdir, 'dl.kicad_pcb')],
             capture_output=True, text=True, encoding='utf-8',
-            errors='replace', cwd=ROOT, timeout=300)
+            errors='replace', cwd=ROOT)
         check('unrecognized arguments: --deadline' in (p.stdout + p.stderr),
               f'{tool}: --deadline is rejected by argparse')
         h = subprocess.run(
             [sys.executable, '-X', 'utf8', os.path.join('py_router', tool),
              '--help'], capture_output=True, text=True, encoding='utf-8',
-            errors='replace', cwd=ROOT, timeout=300)
+            errors='replace', cwd=ROOT)
         check('deadline' not in h.stdout.lower(),
               f'{tool}: --help does not advertise a budget')
 

@@ -47,7 +47,6 @@ from kicad_parser import parse_kicad_pcb                     # noqa: E402
 from run_utils import check, evidence                        # noqa: E402
 from synth import RoutingBoard, write_board                  # noqa: E402
 
-RUN_ALL_TIMEOUT = 400
 SCRIPT = os.path.join(ROOT, 'py_router', 'autoroute.py')
 ROUTE = os.path.join(ROOT, 'py_router', 'route.py')
 NETS = ['SIG_A', 'SIG_B', 'SIG_C', 'SIG_D']

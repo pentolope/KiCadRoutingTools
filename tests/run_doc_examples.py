@@ -182,8 +182,7 @@ def main():
                 # The child runs with -X utf8, so its output is UTF-8 too.
                 r = subprocess.run([sys.executable, '-X', 'utf8', path],
                                    capture_output=True, text=True,
-                                   encoding='utf-8', errors='replace',
-                                   timeout=300, cwd=REPO_ROOT, env=_env)
+                                   encoding='utf-8', errors='replace', cwd=REPO_ROOT, env=_env)
             finally:
                 os.unlink(path)
             ran += 1

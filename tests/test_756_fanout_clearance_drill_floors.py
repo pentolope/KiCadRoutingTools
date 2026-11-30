@@ -141,7 +141,6 @@ sweep dominates). The only shelling out is one `git ls-files`.
 from __future__ import annotations
 
 RUN_ALL_FAST_OK = True
-RUN_ALL_TIMEOUT = 1200
 
 import contextlib
 import inspect

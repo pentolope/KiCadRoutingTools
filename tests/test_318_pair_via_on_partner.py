@@ -39,7 +39,6 @@ from routing_config import GridRouteConfig                          # noqa: E402
 from synth import make_pcb, make_seg, make_via                      # noqa: E402
 from diff_pair_routing import _neck_pair_partner_grazes             # noqa: E402
 
-RUN_ALL_TIMEOUT = 60
 P, N = 174, 175
 CLR = 0.09
 LAYERS = ['F.Cu', 'In1.Cu', 'In2.Cu', 'B.Cu']

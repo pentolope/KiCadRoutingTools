@@ -37,8 +37,6 @@ for _sub in ('py_placer', 'py_router', 'py_tools'):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-RUN_ALL_TIMEOUT = 1500
-
 PLACE_POSE = os.path.join(ROOT, 'py_placer', 'place_pose.py')
 ASSEMBLY = os.path.join(ROOT, 'py_tools', 'check_assembly.py')
 FLOORPLAN = os.path.join(ROOT, 'py_tools', 'check_floorplan.py')

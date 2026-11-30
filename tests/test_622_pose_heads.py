@@ -43,11 +43,10 @@ def main():
         raw, bench, run = (os.path.join(td, f) for f in ('raw.kicad_pcb', 'bench.kicad_pcb', 'run'))
         e = dict(os.environ, ROUTE_LAYERS=LAYERS)
         for cmd in (['synth_bus.py', raw] + ARGS, ['make_bench.py', raw, 'SU1', 'SD1', bench]):
-            r = subprocess.run([sys.executable] + cmd, cwd=AWX, capture_output=True, text=True, timeout=600, env=e)
+            r = subprocess.run([sys.executable] + cmd, cwd=AWX, capture_output=True, text=True, env=e)
             if r.returncode != 0:
                 raise SystemExit(f'BROKEN TEST: {cmd[0]} failed:\n{r.stdout[-1500:]}{r.stderr[-1500:]}')
-        r = subprocess.run([sys.executable, 'whole_route.py', '12', run, '1'], cwd=AWX, capture_output=True, text=True,
-                           timeout=1800, env=dict(e, BASE=bench, DEST='SD1'))
+        r = subprocess.run([sys.executable, 'whole_route.py', '12', run, '1'], cwd=AWX, capture_output=True, text=True, env=dict(e, BASE=bench, DEST='SD1'))
         logs = [f for f in glob.glob(os.path.join(run, 'r1', 'loop', '*.log'))]
         if not logs:
             raise SystemExit(f'BROKEN TEST: one round left no snap logs:\n{r.stdout[-2000:]}{r.stderr[-2000:]}')

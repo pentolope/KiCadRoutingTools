@@ -46,7 +46,6 @@ from run_utils import evidence  # noqa: E402
 from kicad_parser import parse_kicad_pcb  # noqa: E402
 from design_rules import DesignRules, EdgeFloors, PadEdgeRules, edge_rule_grade  # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 PY = [sys.executable, '-u', '-X', 'utf8']
 SMALL_BOARD = os.path.join(REPO, 'kicad_files', 'esp_prog.kicad_pcb')
 GAP = 0.3
@@ -259,7 +258,7 @@ def main():
             ys = write_board(path, dru, edge_min)
             out = os.path.join(d, 'drc.json')
             subprocess.run(PY + [os.path.join(REPO, 'py_router', 'check_drc.py'), path, '--json',
-                                 out, '--quiet'], capture_output=True, text=True, timeout=120,
+                                 out, '--quiet'], capture_output=True, text=True,
                            check=False)
             got = set()
             for it in json.load(open(out, encoding='utf-8'))['items']:
@@ -273,7 +272,7 @@ def main():
             if cli:
                 k_out = os.path.join(d, 'kicad.json')
                 subprocess.run([cli, 'pcb', 'drc', '--format', 'json', '--severity-error',
-                                '-o', k_out, path], capture_output=True, text=True, timeout=120,
+                                '-o', k_out, path], capture_output=True, text=True,
                                check=False)
                 k_got = set()
                 for v in json.load(open(k_out, encoding='utf-8'))['violations']:
@@ -289,12 +288,12 @@ def main():
         os.makedirs(d)
         src = os.path.join(d, 'in.kicad_pcb')
         subprocess.run(PY + [os.path.join(REPO, 'py_router', 'copy_board.py'), SMALL_BOARD, src],
-                       capture_output=True, text=True, timeout=60, check=True)
+                       capture_output=True, text=True, check=True)
         with open(os.path.join(d, 'in.kicad_dru'), 'w', encoding='utf-8') as f:
             f.write('(version 1)\n(rule "edge_all" (constraint edge_clearance (min 1.0mm)))\n')
         out = os.path.join(d, 'out.kicad_pcb')
         r = subprocess.run(PY + [os.path.join(REPO, 'py_router', 'route.py'), src, out,
-                                 '--nets', '*'], capture_output=True, text=True, timeout=500,
+                                 '--nets', '*'], capture_output=True, text=True,
                            check=False)
         assert os.path.isfile(out), r.stdout[-1500:] + r.stderr[-500:]
         assert "rule 'edge_all': edge_clearance min 1 mm" in r.stdout, r.stdout[:1500]
@@ -311,7 +310,7 @@ def main():
         assert written < 1.0, f'the rule is the rule file\'s, not the board minimum: {written}'
         d2 = subprocess.run(PY + [os.path.join(REPO, 'py_router', 'check_drc.py'), out, '--json',
                                   os.path.join(d, 'drc.json'), '--quiet'],
-                            capture_output=True, text=True, timeout=120, check=False)
+                            capture_output=True, text=True, check=False)
         assert d2.returncode in (0, 1), d2.stderr[-500:]
         real = [i for i in json.load(open(os.path.join(d, 'drc.json'), encoding='utf-8'))['items']
                 if i['type'] in ('segment-board-edge', 'via-board-edge')

@@ -41,7 +41,6 @@ sys.path.insert(0, TESTS)
 
 import run_utils  # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 FIXTURE = os.path.join(TESTS, 'fixtures', '1451', 'antenna_keepout.kicad_pcb')
 AREA = '(xy 120 112) (xy 132 112) (xy 132 118) (xy 120 118)'
 C1_AT = '(at 105 125)'

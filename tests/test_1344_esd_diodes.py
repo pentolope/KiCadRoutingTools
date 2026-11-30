@@ -33,8 +33,6 @@ for _sub in ('py_router', 'py_tools', 'py_placer'):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-RUN_ALL_TIMEOUT = 600
-
 GLASGOW = os.path.join(ROOT, 'kicad_files', 'glasgow_revC.kicad_pcb')
 WANT = {'D11': 'J4', 'D12': 'J10', 'D13': 'J10', 'D16': 'J3', 'D17': 'J2'}
 _CACHE = {}

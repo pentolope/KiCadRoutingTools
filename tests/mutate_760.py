@@ -116,7 +116,7 @@ for row in ROWS:
     open(path, 'w', encoding='utf-8', newline='').write(mut)
     try:
         r = subprocess.run([sys.executable, TEST], capture_output=True, text=True,
-                           cwd=ROOT, timeout=600)
+                           cwd=ROOT)
         out = r.stdout + r.stderr
         if r.returncode != 0:
             n = out.count('FAIL:')

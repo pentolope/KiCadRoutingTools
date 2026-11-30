@@ -46,7 +46,6 @@ from synth import make_pcb, make_seg                               # noqa: E402
 from run_utils import evidence                                     # noqa: E402
 import diff_pair_routing as dpr                                    # noqa: E402
 
-RUN_ALL_TIMEOUT = 180
 CLR = 0.2       # class clearance
 RULE = 0.1      # the pair rule (class diff_pair_gap)
 W = 0.13

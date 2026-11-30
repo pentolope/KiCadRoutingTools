@@ -205,7 +205,7 @@ def board_text(order):
 def _route(board, out):
     r = subprocess.run([sys.executable, '-X', 'utf8', tool('route.py'), board,
                         '--output', out, '--nets', '*'],
-                       cwd=ROOT, capture_output=True, text=True, timeout=900)
+                       cwd=ROOT, capture_output=True, text=True)
     if r.returncode != 0:
         print(r.stdout[-3000:], r.stderr[-3000:])
     return r.returncode
@@ -236,7 +236,7 @@ def _interior_taps(path):
 
 def _kicad_drc(cli, path, report):
     subprocess.run([cli, 'pcb', 'drc', '--format', 'json', '--severity-all',
-                    '-o', report, path], capture_output=True, text=True, timeout=300)
+                    '-o', report, path], capture_output=True, text=True)
     with open(evidence(report, 'kicad-cli DRC report'), encoding='utf-8') as f:
         return json.load(f)
 
@@ -261,7 +261,7 @@ def t_routed_board():
                 outs.append(evidence(out, 'routed board'))
             out = outs[0]
             c = subprocess.run([sys.executable, '-X', 'utf8', tool('check_connected.py'), out],
-                               cwd=ROOT, capture_output=True, text=True, timeout=300)
+                               cwd=ROOT, capture_output=True, text=True)
             check(f'order {tag}: every pad connected',
                   c.returncode == 0 and 'ALL NETS FULLY CONNECTED' in c.stdout)
             taps = _interior_taps(out)

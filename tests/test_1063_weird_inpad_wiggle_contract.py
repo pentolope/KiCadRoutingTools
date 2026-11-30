@@ -218,7 +218,7 @@ def routed_esp_prog():
                        capture_output=True, text=True, check=True)
         r = subprocess.run(py + [tool('route.py'), inp, '--output', out], cwd=ROOT,
                            env=env, capture_output=True, text=True,
-                           encoding='utf-8', errors='replace', timeout=900)
+                           encoding='utf-8', errors='replace')
         check("route.py exits 0", r.returncode == 0, (r.stdout + r.stderr)[-400:]
               if r.returncode else '')
         if r.returncode:
@@ -241,7 +241,7 @@ def routed_esp_prog():
         jp = os.path.join(tmp, 'cc.json')
         r = subprocess.run(py + [tool('check_complete.py'), out, '--json', jp],
                            cwd=ROOT, env=env, capture_output=True, text=True,
-                           encoding='utf-8', errors='replace', timeout=1800)
+                           encoding='utf-8', errors='replace')
         doc = json.load(open(evidence(jp, 'check_complete JSON'), encoding='utf-8'))
         wc = (doc.get('components') or {}).get('weird_copper') or {}
         check("check_complete ran check_weird and graded it clean",

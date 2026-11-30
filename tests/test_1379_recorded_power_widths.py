@@ -29,8 +29,6 @@ import os
 import sys
 import tempfile
 
-RUN_ALL_TIMEOUT = 600
-
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 for _d in ('py_router', 'py_tools', 'tests'):

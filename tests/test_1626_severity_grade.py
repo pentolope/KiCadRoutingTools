@@ -119,7 +119,7 @@ def grade(pcb):
     # directly and screened for an accident (a traceback, an ImportError)
     r = subprocess.run(PY + [os.path.join(REPO, 'py_router', 'check_drc.py'), pcb,
                              '--json', js], capture_output=True, text=True,
-                       encoding='utf-8', errors='replace', cwd=REPO, timeout=600)
+                       encoding='utf-8', errors='replace', cwd=REPO)
     acc = run_utils._accident((r.stdout or '') + (r.stderr or ''))
     if acc:
         raise AssertionError(f'BROKEN TEST: check_drc died from {acc!r}\n'

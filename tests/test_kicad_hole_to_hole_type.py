@@ -182,7 +182,7 @@ def part2(tmp):
     try:
         out = os.path.join(d, 'raw.json')
         subprocess.run([kdc.KICAD_CLI, 'pcb', 'drc', '--format', 'json', '--severity-all',
-                        '--output', out, b2], capture_output=True, text=True, timeout=600)
+                        '--output', out, b2], capture_output=True, text=True)
         with open(evidence(out, 'kicad-cli drc json'), encoding='utf-8') as f:
             raw = json.load(f)
     finally:

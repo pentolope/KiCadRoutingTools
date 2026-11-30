@@ -30,7 +30,6 @@ sys.path.insert(0, os.path.join(REPO, 'py_router'))
 import model_export  # noqa: E402
 import run_utils  # noqa: E402
 
-RUN_ALL_TIMEOUT = 300
 SKIP_EXIT = 77
 AB = os.path.join(TESTS, 'stress', 'placement_ab')
 PROVE = [sys.executable, '-X', 'utf8', '-B', os.path.join(AB, 'prove_models.py')]

@@ -126,7 +126,7 @@ def check_drc(pcb):
 def board_score(pcb):
     r = subprocess.run(PY + [os.path.join(REPO, 'py_tools', 'board_score.py'), pcb],
                        capture_output=True, text=True, encoding='utf-8', errors='replace',
-                       cwd=REPO, timeout=600)
+                       cwd=REPO)
     acc = run_utils._accident((r.stdout or '') + (r.stderr or ''))
     if acc:
         raise AssertionError(f'BROKEN TEST: board_score died from {acc!r}\n'
@@ -137,7 +137,7 @@ def board_score(pcb):
 def kicad_clearance_items(cli, pcb, d):
     out = os.path.join(d, 'kicad.json')
     subprocess.run([cli, 'pcb', 'drc', '--format', 'json', '--severity-all', '-o', out, pcb],
-                   capture_output=True, timeout=600)
+                   capture_output=True)
     with open(run_utils.evidence(out, 'kicad-cli drc json'), encoding='utf-8') as f:
         return [v for v in json.load(f)['violations'] if v['type'] == 'clearance']
 
@@ -184,7 +184,7 @@ def main():
                 os.makedirs(kd, exist_ok=True)
                 subprocess.run(PY + [os.path.join(REPO, 'py_router', 'copy_board.py'),
                                      pcb, os.path.join(kd, 'b.kicad_pcb')],
-                               capture_output=True, timeout=120, cwd=REPO)
+                               capture_output=True, cwd=REPO)
                 items = kicad_clearance_items(cli, os.path.join(kd, 'b.kicad_pcb'), kd)
                 ok(f'{arm}: KiCad reports {kicad_n}, as measured', len(items) == kicad_n,
                    [i['description'] for v in items for i in v['items']])

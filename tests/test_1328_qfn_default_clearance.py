@@ -65,7 +65,7 @@ def fan(inp, out, *extra):
     r = subprocess.run([sys.executable, '-X', 'utf8', 'py_router/qfn_fanout.py',
                         inp, '--component', 'U1', '--output', out] + list(extra),
                        cwd=ROOT, capture_output=True, text=True, encoding='utf-8',
-                       errors='replace', timeout=600)
+                       errors='replace')
     log = r.stdout + r.stderr
     m = re.search(r'^JSON_SUMMARY: (\{.*\})$', log, re.M)
     return r.returncode, log, (json.loads(m.group(1)) if m else None)

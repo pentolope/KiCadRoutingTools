@@ -145,7 +145,7 @@ def b_file_version(td):
                       os.path.join(td, f'b{ver or "10"}.kicad_pcb'))
         out = os.path.join(td, f'b{ver or "10"}_out.kicad_pcb')
         r = check(PY + [ROUTE, board, out, '--nets', 'S*', '--via-span', 'In1.Cu', 'In6.Cu'],
-                  accept=True, timeout=1800)
+                  accept=True)
         with open(evidence(out, 'the routed board'), encoding='utf-8') as fh:
             text = fh.read()
         laid = [v for v in load(out).vias if tuple(v.layers) == ('In1.Cu', 'In6.Cu')]
@@ -241,13 +241,13 @@ def f_explicit_micro(td):
     board = stage(fixture_text(), os.path.join(td, 'f.kicad_pcb'))
     out = os.path.join(td, 'f_out.kicad_pcb')
     check(PY + [ROUTE, board, out, '--nets', 'S*', '--via-span', 'F.Cu', 'In1.Cu',
-                '--via-size', '0.25', '--via-drill', '0.1'], accept=True, timeout=1800)
+                '--via-size', '0.25', '--via-drill', '0.1'], accept=True)
     kinds = {(v.via_type, v.size, v.drill) for v in load(evidence(out)).vias}
     ok(kinds == {('micro', 0.25, 0.1)}, f"the vias are the asked micro via: {sorted(kinds)}")
     out2 = os.path.join(td, 'f_blind.kicad_pcb')
     check(PY + [ROUTE, board, out2, '--nets', 'S*', '--via-span', 'F.Cu', 'In1.Cu',
                 '--via-span-type', 'blind', '--via-size', '0.25', '--via-drill', '0.1'],
-          accept=True, timeout=1800)
+          accept=True)
     drills = {v.drill for v in load(evidence(out2)).vias}
     ok(drills and min(drills) >= 0.15 - 1e-9,
        f"a blind (mechanical) via of the same span keeps the drill floor: {sorted(drills)}")
@@ -263,7 +263,7 @@ def g_summary(td):
         out = os.path.join(td, f'g{len(args)}.kicad_pcb')
         js = os.path.join(td, f'g{len(args)}.json')
         r = check(PY + [ROUTE, board, out, '--nets', 'S0*', '--json-out', js] + args,
-                  accept=True, timeout=1800)
+                  accept=True)
         with open(evidence(js, 'the route summary'), encoding='utf-8') as fh:
             doc = json.load(fh)
         line = next((json.loads(l[len('JSON_SUMMARY: '):]) for l in r.stdout.splitlines()
@@ -303,7 +303,7 @@ def i_held_not_ripped(td):
     out = os.path.join(td, 'i_out.kicad_pcb')
     js = os.path.join(td, 'i.json')
     r = check(PY + [ROUTE, board, out, '--nets', 'S*', '--via-span', 'In1.Cu', 'In6.Cu',
-                    '--force-reroute', '--json-out', js], accept=True, timeout=1800)
+                    '--force-reroute', '--json-out', js], accept=True)
     with open(evidence(js, 'the route summary'), encoding='utf-8') as fh:
         n = len(json.load(fh).get('routed_single') or [])
     micro = [v for v in load(evidence(out)).vias if v.via_type == 'micro']

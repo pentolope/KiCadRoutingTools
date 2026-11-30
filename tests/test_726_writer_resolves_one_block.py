@@ -115,9 +115,6 @@ and caught three of the eighteen before the first run: `file=sys.stderr)` alone
 reaches 31 tracked files, `matched.add(key)` appears in both writers, and the
 ordinal's `while` line is also in the measurement script's copy of the scheme.
 
-`RUN_ALL_TIMEOUT` is generous because the identity-write arm writes all 22
-tracked boards; there is no chain run here.
-
     python3 -X utf8 tests/test_726_writer_resolves_one_block.py
 """
 import io
@@ -127,8 +124,6 @@ import shutil
 import sys
 import tempfile
 from contextlib import redirect_stdout
-
-RUN_ALL_TIMEOUT = 900
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 for _p in ('', 'py_router', 'py_placer', 'py_tools'):

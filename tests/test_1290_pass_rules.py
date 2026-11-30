@@ -582,8 +582,8 @@ def _pcbnew_agrees(d):
             path = os.path.join(d, 'old_%s.kicad_pcb' % dialect)
             try:
                 r = subprocess.run([cand, '-c', _PROBE, path], capture_output=True,
-                                   text=True, timeout=180)
-            except (OSError, subprocess.TimeoutExpired):
+                                   text=True)
+            except OSError:
                 break
             line = next((l for l in r.stdout.splitlines() if l.startswith('PROBE ')), '')
             if not line:

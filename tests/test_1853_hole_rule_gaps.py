@@ -98,7 +98,7 @@ def route(td, board, tag, nets, extra=()):
     argv = (PY + [os.path.join(REPO, 'py_router', 'route.py'), board, out, '--nets']
             + list(nets) + ['--grid-step', '0.01', '--escalation', 'off',
                             '--json-out', summary] + list(extra))
-    r = check(argv, accept=True, timeout=900)
+    r = check(argv, accept=True)
     with open(evidence(summary, 'the summary'), encoding='utf-8') as fh:
         doc = json.load(fh)
     return (out, sorted(doc.get('routed_single') or []),

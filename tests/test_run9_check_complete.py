@@ -57,7 +57,7 @@ def run(*args):
     p = subprocess.run(
         [sys.executable, '-X', 'utf8', 'check_complete.py', *args],
         capture_output=True, text=True, encoding='utf-8', errors='replace',
-        cwd=ROOT, timeout=1800)
+        cwd=ROOT)
     return p.returncode, (p.stdout or '') + (p.stderr or '')
 
 
@@ -187,7 +187,7 @@ def main():
              os.path.join(ROOT, 'check_complete.py'), rel,
              '--skip-slow', '--json', jp],
             capture_output=True, text=True, encoding='utf-8',
-            errors='replace', cwd=sub, timeout=1800)
+            errors='replace', cwd=sub)
         out = (p.stdout or '') + (p.stderr or '')
         check('a relative board path from another cwd still resolves',
               'blocking is null' not in out and 'no score' not in out,

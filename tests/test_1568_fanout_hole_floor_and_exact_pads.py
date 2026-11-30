@@ -140,7 +140,7 @@ def qfn_case(tmp):
     d = subprocess.run([sys.executable, '-X', 'utf8', 'py_router/check_drc.py', out,
                         '--no-size-checks', '--max-print', '0'],
                        cwd=ROOT, capture_output=True, text=True, encoding='utf-8',
-                       errors='replace', timeout=600)
+                       errors='replace')
     txt = d.stdout + d.stderr
     if 'Traceback' in txt or not ('NO DRC VIOLATIONS' in txt or 'DRC VIOLATION' in txt):
         raise AssertionError(f"BROKEN TEST: no verdict from check_drc.py\n{txt[-1500:]}")

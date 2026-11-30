@@ -123,7 +123,7 @@ def clearance_rows(cli, path):
     out = path + '.drc.json'
     subprocess.run([cli, 'pcb', 'drc', '--format', 'json', '--severity-all',
                     '--all-track-errors', '--output', out, path],
-                   capture_output=True, text=True, timeout=300)
+                   capture_output=True, text=True)
     with open(run_utils.evidence(out, 'the kicad-cli report'), encoding='utf-8') as fh:
         rows = json.load(fh).get('violations')
     if not isinstance(rows, list):
@@ -175,7 +175,7 @@ def route(src, out, net, summary):
                           '--nets', net, '--layers', 'F.Cu', '--track-width', str(WIDTH),
                           '--clearance', str(FLOOR), '--grid-step', '0.05',
                           '--escalation', 'off', '--stub-proximity-cost', '0',
-                          '--json-out', summary], accept=True, timeout=900)
+                          '--json-out', summary], accept=True)
     with open(run_utils.evidence(summary, 'the summary'), encoding='utf-8') as fh:
         doc = json.load(fh)
     dr = doc.get('design_rules') or {}
@@ -266,7 +266,7 @@ def layered(cli, td):
                               '--nets', 'A', '--layers', layer, '--track-width', str(WIDTH),
                               '--clearance', str(FLOOR), '--grid-step', '0.05',
                               '--escalation', 'off', '--stub-proximity-cost', '0'],
-                        accept=True, timeout=900)
+                        accept=True)
         pcb = parse_kicad_pcb(run_utils.evidence(out, 'the routed board'))
         segs = [s for s in pcb.segments if s.net_id == A and s.layer == layer]
         gap = min((LineString([(s.start_x, s.start_y), (s.end_x, s.end_y)]).distance(

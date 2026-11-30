@@ -31,7 +31,7 @@ def ok(name, cond, detail=''):
 
 def run(*args):
     return subprocess.run([sys.executable, '-X', 'utf8', TOOL, *args],
-                          capture_output=True, text=True, timeout=300)
+                          capture_output=True, text=True)
 
 
 def main():

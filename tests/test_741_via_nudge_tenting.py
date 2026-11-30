@@ -139,7 +139,6 @@ imports. The rest (rig, 34 other arms, one CLI subprocess) is under a second.
 # routing chain belongs in the integration bucket whatever it imports, and the
 # opt-out is documented for ~4s unit tests. Declaring both the opt-out and a
 # 900s timeout would have been the two declarations disagreeing out loud.
-RUN_ALL_TIMEOUT = 900
 
 import contextlib
 import glob

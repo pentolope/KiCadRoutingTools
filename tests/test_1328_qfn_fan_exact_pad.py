@@ -46,8 +46,6 @@ from check_drc import segment_pad_gap                                   # noqa: 
 from qfn_fanout import generate_qfn_fanout                              # noqa: E402
 from synth import make_pad, make_pcb                                    # noqa: E402
 
-RUN_ALL_TIMEOUT = 300
-
 BOARD = os.path.join(ROOT, 'kicad_files', 'tigard.kicad_pcb')
 TW, CLR = 0.1, 0.1
 NEED = CLR + TW / 2

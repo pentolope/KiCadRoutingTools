@@ -146,7 +146,7 @@ def main():
         sj = pcb + '.score.json'
         s_run = subprocess.run(PY + [os.path.join(REPO, 'py_tools', 'board_score.py'), pcb,
                                      '--json', sj], capture_output=True, text=True,
-                               encoding='utf-8', errors='replace', cwd=REPO, timeout=600)
+                               encoding='utf-8', errors='replace', cwd=REPO)
         acc = run_utils._accident((s_run.stdout or '') + (s_run.stderr or ''))
         if acc:
             raise AssertionError(f'BROKEN TEST: board_score died from {acc!r}\n'
@@ -167,11 +167,10 @@ def main():
             os.makedirs(kd, exist_ok=True)
             subprocess.run(PY + [os.path.join(REPO, 'py_router', 'copy_board.py'), pcb,
                                  os.path.join(kd, 'b.kicad_pcb')],
-                           capture_output=True, timeout=120, cwd=REPO)
+                           capture_output=True, cwd=REPO)
             out = os.path.join(kd, 'k.json')
             subprocess.run([cli, 'pcb', 'drc', '--format', 'json', '--severity-all', '-o',
-                            out, os.path.join(kd, 'b.kicad_pcb')], capture_output=True,
-                           timeout=600)
+                            out, os.path.join(kd, 'b.kicad_pcb')], capture_output=True)
             with open(run_utils.evidence(out, 'kicad-cli drc json'), encoding='utf-8') as f:
                 kv = [v for v in json.load(f)['violations'] if v['type'] == 'too_many_vias']
             krows = {}

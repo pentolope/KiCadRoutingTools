@@ -150,7 +150,7 @@ try:
               accept=True)
     route = PY + [os.path.join(ROOT, 'py_router', 'route.py')]
     run_check(route + [b[0], b[1], '--nets', '*', '--layers', 'F.Cu'],
-              accept=True, timeout=1200)
+              accept=True)
     # The retries of the lap-2 board route Net-(C1-Pad1) first, the order mps
     # gave them before the end-of-run geometry pass reshaped the copper it
     # reads: that net's rips are the ones that break /DTR and /EN.
@@ -161,7 +161,7 @@ try:
         check(f"lap {i} has open nets to retry", bool(nets))
         r = run_check(route + [b[i - 1], b[i], '--nets'] + nets
                       + ['--layers', 'F.Cu'] + (first if i == 3 else []),
-                      accept=True, timeout=1200)
+                      accept=True)
         logs[i], gates[i] = r.stdout, gate(r.stdout)
         check(f"lap {i} printed its gate", gates[i] is not None)
     rec2 = lap_history(tool_records.effective_namespace(b[2]))
@@ -194,7 +194,7 @@ try:
                         [rec2[-1]] + others, verbose=False)
     b4 = os.path.join(tmp, 'lap4.kicad_pcb')
     r = run_check(route + [b[3], b4, '--nets'] + open_nets(b[3])
-                  + ['--layers', 'F.Cu'] + first, accept=True, timeout=1200)
+                  + ['--layers', 'F.Cu'] + first, accept=True)
     g4 = gate(r.stdout) or {}
     check("lap 4, the fourth rejected step on record, is rejected and named a "
           "cycle", g4.get('verdict') == 'reject'

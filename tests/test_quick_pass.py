@@ -72,7 +72,7 @@ def main():
         r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(ROOT, 'py_router', 'route.py'),
                             BOARD, os.path.join(td, 'cli.kicad_pcb'), '--nets', '*',
                             '--quick', '--json-out', js],
-                           capture_output=True, text=True, timeout=300)
+                           capture_output=True, text=True)
         ok("CLI: --quick exits 0", r.returncode == 0, r.stderr[-300:])
         ok("CLI: --quick reaches the engine",
            os.path.isfile(js) and 'quick' in json.load(open(js, encoding='utf-8')))

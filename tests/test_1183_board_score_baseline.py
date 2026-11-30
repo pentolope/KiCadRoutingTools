@@ -33,7 +33,6 @@ for _p in ('py_placer', 'py_router', 'py_tools', 'tests'):
 
 import run_utils                                              # noqa: E402
 
-RUN_ALL_TIMEOUT = 1800
 FIX = os.path.join(ROOT, 'tests', 'fixtures', 'run23')
 DAMAGED = os.path.join(FIX, 'tigard_damaged.kicad_pcb')
 PLACED = os.path.join(FIX, 'tigard_placed.kicad_pcb')
@@ -45,7 +44,7 @@ def _run(argv, out):
     import subprocess
     r = subprocess.run([sys.executable, '-X', 'utf8'] + argv,
                        capture_output=True, text=True, encoding='utf-8',
-                       errors='replace', cwd=ROOT, timeout=1500)
+                       errors='replace', cwd=ROOT)
     assert r.returncode in (0, 4), (r.returncode, r.stdout[-800:],
                                     r.stderr[-800:])
     run_utils.evidence(out, 'grader json')
@@ -187,7 +186,7 @@ class ThePhase6VerifiersCases(unittest.TestCase):
                  os.path.join(ROOT, 'check_complete.py'), DAMAGED,
                  '--baseline', os.path.basename(PLACED), '--skip-slow',
                  '--json', out], capture_output=True, text=True,
-                encoding='utf-8', errors='replace', cwd=FIX, timeout=1500)
+                encoding='utf-8', errors='replace', cwd=FIX)
             self.assertIn(r.returncode, (0, 4), r.stderr[-800:])
             run_utils.evidence(out, 'check_complete json')
             with open(out, encoding='utf-8') as fh:

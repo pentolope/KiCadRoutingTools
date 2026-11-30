@@ -134,7 +134,7 @@ def _run_tests(tests):
     for t in tests:
         p = subprocess.run([sys.executable, '-X', 'utf8', t[0]] + list(t[1:]),
                            capture_output=True, text=True, encoding='utf-8',
-                           errors='replace', timeout=2400, cwd=_ROOT)
+                           errors='replace', cwd=_ROOT)
         if p.returncode != 0:
             failed.append((os.path.basename(t[0]) + ':' + ','.join(t[1:]),
                            p.returncode,

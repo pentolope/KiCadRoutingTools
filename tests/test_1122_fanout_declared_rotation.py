@@ -38,8 +38,6 @@ for _sub in ('py_placer', 'py_router', 'py_tools'):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-RUN_ALL_TIMEOUT = 1200
-
 FIX = os.path.join(ROOT, 'tests', 'fixtures', '1067', 'u30_crop.kicad_pcb')
 # #1681's make-room rung held off, so the run kept is still the ungated one
 # (with it the gated pass makes room for the cap its holds box in, and wins).

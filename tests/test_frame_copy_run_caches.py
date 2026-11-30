@@ -30,7 +30,6 @@ sys.path[:0] = [os.path.join(REPO, 'py_router'), TESTS]
 
 from run_utils import evidence  # noqa: E402
 
-RUN_ALL_TIMEOUT = 300
 BOARD = os.path.join(REPO, 'kicad_files', 'orangecrab_ext_pll.kicad_pcb')
 failures = []
 

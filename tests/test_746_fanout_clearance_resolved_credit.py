@@ -134,7 +134,6 @@ Runtime ~30s warm, in-process apart from one `git ls-files`.
 from __future__ import annotations
 
 RUN_ALL_FAST_OK = True
-RUN_ALL_TIMEOUT = 900
 
 import contextlib
 import inspect

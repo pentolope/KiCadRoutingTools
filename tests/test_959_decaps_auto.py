@@ -33,8 +33,6 @@ from kicad_parser import parse_kicad_pcb                    # noqa: E402
 from placement import design_brief as db                    # noqa: E402
 from placement import floorplan as fp                       # noqa: E402
 
-RUN_ALL_TIMEOUT = 1800
-
 ESP = os.path.join(REPO, 'kicad_files', 'esp_prog.kicad_pcb')
 SPLIT = os.path.join(REPO, 'kicad_files', 'splitflap_driver.kicad_pcb')
 PILE = os.path.join(REPO, 'tests', 'fixtures', '959', 'run29_pile.kicad_pcb')

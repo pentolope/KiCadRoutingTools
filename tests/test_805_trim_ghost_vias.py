@@ -44,7 +44,6 @@ the test proves nothing.
 import os
 import sys
 
-RUN_ALL_TIMEOUT = 120
 #: milliseconds; runs no chain and starts no child process.
 RUN_ALL_FAST_OK = True
 

@@ -52,7 +52,6 @@ from net_queries import expand_net_patterns                  # noqa: E402
 from run_utils import check, evidence                        # noqa: E402
 from synth import RoutingBoard, write_board                  # noqa: E402
 
-RUN_ALL_TIMEOUT = 900
 SCRIPT = os.path.join(ROOT, 'py_router', 'autoroute.py')
 ROUTE = os.path.join(ROOT, 'py_router', 'route.py')
 CLASS_CLEARANCE = 0.2

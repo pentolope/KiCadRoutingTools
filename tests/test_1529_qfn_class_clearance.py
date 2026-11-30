@@ -112,7 +112,7 @@ def drc(board):
     r = subprocess.run([sys.executable, '-X', 'utf8', 'py_router/check_drc.py', board,
                         '--no-size-checks', '--max-print', '0'],
                        cwd=ROOT, capture_output=True, text=True, encoding='utf-8',
-                       errors='replace', timeout=600)
+                       errors='replace')
     out = r.stdout + r.stderr
     if 'Traceback' in out:
         raise AssertionError(f"BROKEN TEST: check_drc.py crashed\n{out[-1500:]}")

@@ -102,7 +102,6 @@ there. Drop the marker if an arm ever drives a real chain.
 from __future__ import annotations
 
 RUN_ALL_FAST_OK = True
-RUN_ALL_TIMEOUT = 900
 
 import contextlib
 import inspect

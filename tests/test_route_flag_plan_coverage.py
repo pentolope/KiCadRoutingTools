@@ -220,7 +220,7 @@ class TheGuiParityGate(unittest.TestCase):
 
     def test_the_whole_converter_gate_passes_on_the_fixture(self):
         r = run_utils.check([sys.executable, '-X', 'utf8', GATE, FIXTURE],
-                            accept=True, timeout=300)
+                            accept=True)
         for tool in TheEnumeration.TOOLS:
             self.assertIn('Flag coverage, %s: OK' % tool, r.stdout)
         self.assertIn('0 mismatch(es)', r.stdout)

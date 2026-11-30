@@ -36,8 +36,6 @@ for _sub in ('py_router', 'py_tools', 'py_placer'):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-RUN_ALL_TIMEOUT = 1200
-
 _L_POLY = ('(gr_poly (pts (xy 0 -0.2) (xy 1 -0.2) (xy 1 1) (xy 0.8 1) '
            '(xy 0.8 0.2) (xy 0 0.2)) (width 0) (fill yes))')
 _BAR_POLY = ('(gr_poly (pts (xy 0 -0.2) (xy 2 -0.2) (xy 2 0.2) (xy 0 0.2)) '

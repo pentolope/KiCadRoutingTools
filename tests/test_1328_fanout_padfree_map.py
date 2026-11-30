@@ -39,7 +39,6 @@ from obstacle_map import (build_base_obstacle_map, build_layer_map,  # noqa: E40
 from bga_fanout.reroute import PadFreeMap, segments_clear_of_pads    # noqa: E402
 from synth import make_pad, make_pcb                                 # noqa: E402
 
-RUN_ALL_TIMEOUT = 60
 TW, CLR = 0.15, 0.09
 NEED = CLR + TW / 2
 FANNED, FOREIGN, BALL = 1, 2, 3

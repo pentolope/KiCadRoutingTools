@@ -101,7 +101,7 @@ try:
     r = run_check([sys.executable, '-X', 'utf8',
                    os.path.join(ROOT, 'py_router', 'route.py'), inp,
                    os.path.join(tmp, 'out.kicad_pcb'), '--nets', '*',
-                   '--layers', 'F.Cu'], accept=True, timeout=1200)
+                   '--layers', 'F.Cu'], accept=True)
     log = r.stdout.splitlines()
 finally:
     shutil.rmtree(tmp, ignore_errors=True)

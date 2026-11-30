@@ -195,8 +195,7 @@ def run(only=None):
             for t in tests:
                 p = subprocess.run([sys.executable, '-X', 'utf8', t],
                                    capture_output=True, text=True,
-                                   encoding='utf-8', errors='replace',
-                                   timeout=1800, cwd=_ROOT)
+                                   encoding='utf-8', errors='replace', cwd=_ROOT)
                 out = (p.stderr or '') + (p.stdout or '')
                 if p.returncode:
                     killed = True

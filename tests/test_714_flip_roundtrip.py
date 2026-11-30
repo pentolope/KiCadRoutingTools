@@ -56,8 +56,6 @@ sys.path.insert(0, os.path.join(REPO, 'py_router'))
 sys.path.insert(0, os.path.join(REPO, 'py_placer'))
 sys.path.insert(0, TESTS)
 
-RUN_ALL_TIMEOUT = 600
-
 # `orangecrab_ext_pll J4` and `ulx3s BAT1` are already on B.Cu and already
 # carry `(justify mirror)`, so the REMOVAL branch is exercised rather than
 # only the insertion branch. `rp2350 J2` carries a footprint-internal

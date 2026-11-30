@@ -43,7 +43,6 @@ REPO = os.path.dirname(TESTS)
 sys.path.insert(0, TESTS)
 import run_utils  # noqa: E402
 
-RUN_ALL_TIMEOUT = 900
 PY = [sys.executable, '-B', '-X', 'utf8']
 PRO = os.path.join(TESTS, 'fixtures', 'sense_branch', 'sense_star.kicad_pro')
 failures = []

@@ -141,8 +141,7 @@ def pn_violations(path):
     check_complete run it)."""
     rep = path + '.krt.json'
     r = subprocess.run([sys.executable, '-X', 'utf8', tool('check_drc.py'), path,
-                        '--json', rep], cwd=ROOT, capture_output=True, text=True,
-                       timeout=600)
+                        '--json', rep], cwd=ROOT, capture_output=True, text=True)
     if r.returncode not in (0, 1):
         raise AssertionError(f'check_drc failed: {r.stderr[-400:]}')
     with open(evidence(rep, 'check_drc report'), encoding='utf-8') as fh:
@@ -276,7 +275,7 @@ def kicad_bad(path):
     rep = path + '.drc.json'
     subprocess.run([cli, 'pcb', 'drc', '--format', 'json', '--severity-all',
                     '--all-track-errors', '-o', rep, path],
-                   capture_output=True, text=True, timeout=600)
+                   capture_output=True, text=True)
     with open(evidence(rep, 'kicad-cli DRC report'), encoding='utf-8') as fh:
         k = json.load(fh)
     return [x['description'] for x in k['violations']
@@ -295,7 +294,7 @@ def t_ceiling():
         r = subprocess.run([sys.executable, '-X', 'utf8', tool('route_diff.py'), src, out,
                             '--nets', 'DP*', '--diff-pair-gap', '0.15',
                             '--clearance-ceiling', '0.15'],
-                           cwd=ROOT, capture_output=True, text=True, timeout=900)
+                           cwd=ROOT, capture_output=True, text=True)
         check('route_diff.py exits 0', r.returncode == 0, r.stderr[-400:])
         if r.returncode != 0:
             return

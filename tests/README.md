@@ -31,8 +31,7 @@ python3 tests/run_all.py --list              # what would run, and its classific
 python3 tests/run_all.py --shard 3/50        # one of 50 duration-balanced slices (0-based)
 ```
 
-`--timeout S` is the per-test budget (default 600 s; a test may declare more,
-see "Writing a test" below), `-j N` the parallelism (default 4, `1` = serial),
+`-j N` is the parallelism (default 4, `1` = serial),
 `--shard-by stride` splits by name instead of by measured time, and
 `--durations-out FILE` writes each test's wall seconds. A test is
 *integration* (skipped by `--fast`) when its source imports `run_utils` or uses
@@ -40,10 +39,9 @@ see "Writing a test" below), `-j N` the parallelism (default 4, `1` = serial),
 dir of its own, removed when it ends; run a test directly to keep its temp
 output.
 
-The summary keeps four buckets apart: passed, failed, **timed out** (a
-machine-speed fact, re-run it alone before calling it a failure, though it
-still makes the exit non-zero) and **self-skipped** (exit 77 with a `SKIP:`
-line: the test asserted nothing, and it is never counted as a pass).
+The summary keeps three buckets apart: passed, failed and **self-skipped**
+(exit 77 with a `SKIP:` line: the test asserted nothing, and it is never
+counted as a pass). No test is killed for running long.
 
 ### ...on Modal, fanned out
 
@@ -59,7 +57,7 @@ modal run tests/stress/modal_suite/run_all_modal.py --fast        # unit lane on
 modal run tests/stress/modal_suite/run_all_modal.py --filters "908 910"  # those families
 ```
 
-Its other options: `--timeout` (per test, default 1000), `--jobs` (per
+Its other options: `--jobs` (per
 container, default 2), `--out-dir DIR` (every shard's log; default a temp dir,
 printed), and `--write-durations` (below), which `--force-durations` lets
 write from a red run.
@@ -162,8 +160,7 @@ sys.exit(main())`: exit 0 passes, anything else fails. `run_all.py` runs it as
   (with the colon) on stdout and exits 77. An exit 77 without that line is
   reported as a FAIL, because 77 is also an ordinary crash code.
 - **Declarations `run_all` reads from the source** (never by importing):
-  `RUN_ALL_TIMEOUT = <seconds>` gives the test its own budget above
-  `--timeout`; `RUN_ALL_FAST_OK = True` keeps a test whose shelling-out is
+  `RUN_ALL_FAST_OK = True` keeps a test whose shelling-out is
   cheap (a `git ls-files`) in `--fast`; `RUN_ALL_PARTS = N` runs a test of
   independent rows as N units, each invoked with `--part I/N` (0-based) and
   sharded on its own.

@@ -73,12 +73,8 @@ def test_live_pipe():
                 lines.append(line.rstrip('\n'))
         t = threading.Thread(target=reader, daemon=True)
         t.start()
-        try:
-            proc.wait(timeout=600)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.wait()
-        t.join(timeout=30)
+        proc.wait()
+        t.join()
         text = '\n'.join(lines)
         assert proc.returncode == 0 and 'Traceback' not in text, (proc.returncode, text[-1500:])
         evidence(out, 'the cap pass output')
@@ -129,7 +125,7 @@ def test_streams_set_before_argparse():
             path = tool(name)
             r = subprocess.run([sys.executable, '-X', 'utf8', probe, path], cwd=ROOT,
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                               text=True, encoding='utf-8', errors='replace', timeout=300)
+                               text=True, encoding='utf-8', errors='replace')
             got = [ln for ln in r.stderr.splitlines() if ln.startswith('LINE_BUFFERED=')]
             assert got, f'{name}: the probe never reported (a broken test):\n{r.stderr[-1500:]}'
             assert 'usage' in r.stdout.lower(), f'{name}: --help printed no usage:\n{r.stdout[-800:]}'

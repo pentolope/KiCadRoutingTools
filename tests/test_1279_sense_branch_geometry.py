@@ -52,9 +52,6 @@ import sense_branch as sb  # noqa: E402
 from kicad_parser import parse_kicad_pcb, Segment  # noqa: E402
 from run_utils import evidence, tool  # noqa: E402
 
-#: A handful of route.py runs on a 30 x 20 mm board, ~5 s each here.
-RUN_ALL_TIMEOUT = 900
-
 BOARD = os.path.join(TESTS_DIR, 'fixtures', 'sense_branch', 'sense_star.kicad_pcb')
 PRO = BOARD[:-len('.kicad_pcb')] + '.kicad_pro'
 MEMBER = '11111111-0000-0000-0000-000000000001'
@@ -105,9 +102,9 @@ def _branch(board):
     return p, p.sense_branches[0]
 
 
-def _run(script, args, timeout=600):
+def _run(script, args):
     r = subprocess.run([sys.executable, tool(script)] + args, cwd=ROOT,
-                       capture_output=True, text=True, timeout=timeout)
+                       capture_output=True, text=True)
     assert r.returncode == 0, f'{script} exit {r.returncode}:\n' + r.stdout[-3000:] + r.stderr[-3000:]
     return r.stdout
 

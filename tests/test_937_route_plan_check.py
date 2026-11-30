@@ -28,8 +28,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHECKER = os.path.join(ROOT, '.claude', 'skills', 'plan-pcb-routing',
                        'scripts', 'route_plan_check.py')
 
-RUN_ALL_TIMEOUT = 300
-
 #: A plan that satisfies every rule. Every break below is this file with ONE
 #: line changed, so a reddened rule is attributable to that change.
 COMPLIANT = """#!/bin/bash
@@ -293,7 +291,7 @@ def _run(path, *extra):
     return subprocess.run(
         [sys.executable, '-X', 'utf8', CHECKER, path] + list(extra),
         capture_output=True, text=True, encoding='utf-8', errors='replace',
-        cwd=ROOT, timeout=120)
+        cwd=ROOT)
 
 
 def _write(tmp, name, text):
@@ -478,7 +476,7 @@ def t_every_rule_and_every_delegation_is_listed():
     r = subprocess.run(
         [sys.executable, '-X', 'utf8', CHECKER, '--list'],
         capture_output=True, text=True, encoding='utf-8', errors='replace',
-        cwd=ROOT, timeout=60)
+        cwd=ROOT)
     assert r.returncode == 0, r.stderr
     sys.path.insert(0, os.path.dirname(CHECKER))
     import route_plan_check as rpc

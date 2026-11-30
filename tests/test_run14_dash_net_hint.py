@@ -115,7 +115,7 @@ class DashHintCliTest(unittest.TestCase):
     def _run(self, args):
         return subprocess.run([sys.executable, '-X', 'utf8',
                                os.path.join(ROOT, 'py_router', 'route.py')] + args,
-                              capture_output=True, text=True, timeout=600)
+                              capture_output=True, text=True)
 
     def test_route_py_reads_a_dash_net_as_a_value(self):
         """Through a SHIPPED CLI the hint is inert BY DESIGN (#718 item 2).

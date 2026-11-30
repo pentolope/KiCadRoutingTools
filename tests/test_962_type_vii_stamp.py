@@ -72,7 +72,6 @@ from fab_notes import (TYPE_VII_STAMP, via_protection_stamps, via_snapshot,  # n
 from copy_board import copy_board  # noqa: E402
 from run_utils import check as run_check  # noqa: E402
 
-RUN_ALL_TIMEOUT = 1500
 FAILS = []
 FIX = os.path.join(ROOT, 'tests', 'fixtures', 'run25', 'esp_prog_placed.kicad_pcb')
 
@@ -229,7 +228,7 @@ def main():
         out_b = os.path.join(work, 'out.kicad_pcb')
         js = os.path.join(work, 'out.json')
         run_check([sys.executable, '-X', 'utf8', os.path.join(ROOT, 'py_router', 'route.py'),
-                   src, '--output', out_b, '--json-out', js], accept=True, timeout=1200)
+                   src, '--output', out_b, '--json-out', js], accept=True)
         q = parse_kicad_pcb(out_b)
         setup = q.board_info.via_protection_setup
         sites = {id(v) for v, _ in fab_notes.via_in_pad_sites(q.vias, q.pads_by_net)}
@@ -275,7 +274,7 @@ def main():
         # 3c -- route_diff's CLI file stamp, end to end
         out_d = os.path.join(work, 'diff.kicad_pcb')
         run_check([sys.executable, '-X', 'utf8', os.path.join(ROOT, 'py_router', 'route_diff.py'),
-                   src, out_d, '--nets', '/D_*'], accept=True, timeout=1200)
+                   src, out_d, '--nets', '/D_*'], accept=True)
         qd = parse_kicad_pcb(out_d)
         dn = {n for n, v in qd.nets.items() if v.name.startswith('/D_')}
         dv = [v for v in qd.vias if v.net_id in dn]

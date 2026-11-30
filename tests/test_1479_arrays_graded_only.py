@@ -30,7 +30,6 @@ sys.path.insert(0, TESTS)
 from run_utils import evidence  # noqa: E402
 from placement import arrays  # noqa: E402
 
-RUN_ALL_TIMEOUT = 300
 BOARD = os.path.join(REPO, 'kicad_files', 'splitflap_driver.kicad_pcb')
 PY = [sys.executable, '-B', '-X', 'utf8']
 failures = []

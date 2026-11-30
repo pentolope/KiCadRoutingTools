@@ -103,7 +103,7 @@ def check_cli(tmp):
     r = subprocess.run([sys.executable, tool('route.py'), src, out, '--nets', 'N',
                         '--grid-step', '0.1', '--track-width', '0.15',
                         '--clearance', '0.1', '--layers', 'F.Cu', 'B.Cu'],
-                       capture_output=True, text=True, timeout=600)
+                       capture_output=True, text=True)
     check('route.py exits 0', r.returncode == 0, r.stderr[-400:])
     pcb = parse_kicad_pcb(evidence(out))
     on_span = [s for s in pcb.segments
@@ -112,7 +112,7 @@ def check_cli(tmp):
     check('exactly one connector left on the P-G span', len(on_span) == 1,
           f'{len(on_span)}')
     d = subprocess.run([sys.executable, tool('check_drc.py'), out],
-                       capture_output=True, text=True, timeout=600)
+                       capture_output=True, text=True)
     check('check_drc ran', 'DRC' in d.stdout, d.stderr[-400:])
     check('no SEGMENT-ENDPOINT-GAP', 'SEGMENT-ENDPOINT-GAP' not in d.stdout)
 

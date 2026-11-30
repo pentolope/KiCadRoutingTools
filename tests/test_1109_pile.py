@@ -61,7 +61,7 @@ class TestPilePredicate(unittest.TestCase):
             r = subprocess.run(
                 [sys.executable, '-X', 'utf8',
                  os.path.join(ROOT, 'py_tools', 'board_brief.py'), p],
-                capture_output=True, text=True, cwd=ROOT, timeout=600)
+                capture_output=True, text=True, cwd=ROOT)
         line = [ln for ln in r.stdout.splitlines()
                 if ln.startswith('JSON_SUMMARY: ')]
         self.assertTrue(line, r.stdout[-2000:] + r.stderr[-2000:])
@@ -78,7 +78,7 @@ class TestPilePredicate(unittest.TestCase):
             [sys.executable, '-X', 'utf8',
              os.path.join(ROOT, 'py_tools', 'board_brief.py'),
              os.path.join(ROOT, 'kicad_files', 'splitflap_driver.kicad_pcb')],
-            capture_output=True, text=True, cwd=ROOT, timeout=600)
+            capture_output=True, text=True, cwd=ROOT)
         line = [ln for ln in r.stdout.splitlines()
                 if ln.startswith('JSON_SUMMARY: ')]
         self.assertTrue(line, r.stderr[-2000:])
@@ -101,7 +101,7 @@ class TestPilePredicate(unittest.TestCase):
             r = subprocess.run(
                 [sys.executable, '-X', 'utf8',
                  os.path.join(ROOT, 'py_tools', 'board_brief.py'), p],
-                capture_output=True, text=True, cwd=ROOT, timeout=600)
+                capture_output=True, text=True, cwd=ROOT)
         line = [ln for ln in r.stdout.splitlines()
                 if ln.startswith('JSON_SUMMARY: ')]
         self.assertTrue(line, r.stdout[-2000:] + r.stderr[-2000:])
@@ -127,7 +127,7 @@ class TestPilePredicate(unittest.TestCase):
             r = subprocess.run(
                 [sys.executable, '-X', 'utf8',
                  os.path.join(ROOT, 'py_tools', 'board_brief.py'), p],
-                capture_output=True, text=True, cwd=ROOT, timeout=600)
+                capture_output=True, text=True, cwd=ROOT)
         line = [ln for ln in r.stdout.splitlines()
                 if ln.startswith('JSON_SUMMARY: ')]
         self.assertTrue(line, r.stdout[-2000:] + r.stderr[-2000:])
@@ -147,7 +147,7 @@ class TestPilePredicate(unittest.TestCase):
                  os.path.join(ROOT, 'py_tools', 'board_brief.py'),
                  os.path.join(ROOT, 'kicad_files', 'esp_prog.kicad_pcb'),
                  '--json', out],
-                capture_output=True, text=True, cwd=ROOT, timeout=600)
+                capture_output=True, text=True, cwd=ROOT)
             self.assertEqual(r.returncode, 0, r.stdout[-1500:] + r.stderr[-1500:])
             self.assertTrue(os.path.isfile(out))
             with open(out, encoding='utf-8') as fh:

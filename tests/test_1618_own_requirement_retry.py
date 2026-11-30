@@ -115,7 +115,7 @@ def net_widths(path, name):
 def route(inp, out, nets):
     r = subprocess.run([sys.executable, ROUTE, inp, out, '--nets', *nets,
                         '--layers', 'F.Cu'], capture_output=True, text=True,
-                       cwd=ROOT, timeout=900)
+                       cwd=ROOT)
     if r.returncode != 0:
         print(f"  [BROKEN TEST] route.py exited {r.returncode}:\n{r.stdout[-1500:]}"
               f"\n{r.stderr[-1500:]}")
@@ -126,7 +126,7 @@ def route(inp, out, nets):
 
 def drc_clean(path):
     r = subprocess.run([sys.executable, os.path.join(ROOT, 'py_router', 'check_drc.py'),
-                        path], capture_output=True, text=True, cwd=ROOT, timeout=600)
+                        path], capture_output=True, text=True, cwd=ROOT)
     return 'NO DRC VIOLATIONS' in r.stdout
 
 

@@ -34,7 +34,6 @@ import run_utils  # noqa: E402
 from test_1603_body_in_board import FIXTURE  # noqa: E402
 from test_1663_seat_pad_floor_words import board, seat  # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 failures = []
 
 

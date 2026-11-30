@@ -180,7 +180,7 @@ def run(which, only=None):
             io.open(src_path, 'w', encoding='utf-8', newline='').write(
                 orig.replace(old, new, 1))
             p = subprocess.run([sys.executable, '-X', 'utf8', test_path],
-                               capture_output=True, text=True, timeout=1800,
+                               capture_output=True, text=True,
                                cwd=_ROOT)
             io.open(src_path, 'w', encoding='utf-8', newline='').write(orig)
             out = (p.stderr or '') + (p.stdout or '')

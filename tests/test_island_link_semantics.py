@@ -57,7 +57,7 @@ def _kicad_unconnected_count(board, cli):
         r = subprocess.run(
             [cli, 'pcb', 'drc', board, '--refill-zones',
              '--format', 'json', '-o', out],
-            capture_output=True, timeout=120)
+            capture_output=True)
         if r.returncode not in (0, 5):
             return None
         with open(out) as f:

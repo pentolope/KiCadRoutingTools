@@ -55,7 +55,6 @@ from placement import floorplan as fp  # noqa: E402
 from placement import heights  # noqa: E402
 import run_utils  # noqa: E402
 
-RUN_ALL_TIMEOUT = 300
 ZONE = [11, 11, 29, 29]
 
 

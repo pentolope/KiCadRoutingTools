@@ -35,7 +35,6 @@ from obstacle_map import build_base_obstacle_map                   # noqa: E402
 from synth import make_pcb, make_seg                               # noqa: E402
 import diff_pair_routing as dpr                                    # noqa: E402
 
-RUN_ALL_TIMEOUT = 120
 CLR = 0.12
 W = 0.1
 

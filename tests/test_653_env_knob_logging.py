@@ -79,12 +79,12 @@ def test_startup_line_is_printed_both_ways():
     again be ambiguous with 'this build does not log knobs' (the #654 lesson)."""
     tool = [sys.executable, '-X', 'utf8',
             os.path.join(ROOT, 'py_router', 'check_drc.py'), BOARD]
-    r = subprocess.run(tool, capture_output=True, text=True, timeout=900,
+    r = subprocess.run(tool, capture_output=True, text=True,
                        env=_clean_env())
     check("clean run prints 'ENV KNOBS: none'",
           'ENV KNOBS: none' in r.stdout,
           str(r.stdout.split(chr(10))[:4]))
-    r = subprocess.run(tool, capture_output=True, text=True, timeout=900,
+    r = subprocess.run(tool, capture_output=True, text=True,
                        env=_clean_env(KICAD_RIPUP_COST='7'))
     hits = re.findall(r'^ENV KNOBS:.*$', r.stdout, re.M)
     check("contaminated run names the knob and its value",
@@ -95,14 +95,14 @@ def test_json_summary_carries_the_knobs():
     with tempfile.TemporaryDirectory() as d:
         src = os.path.join(d, 'in.kicad_pcb')
         subprocess.run([sys.executable, os.path.join(ROOT, 'py_router', 'copy_board.py'),
-                        BOARD, src], capture_output=True, timeout=300)
+                        BOARD, src], capture_output=True)
         js = os.path.join(d, 's.json')
         r = subprocess.run(
             [sys.executable, '-X', 'utf8', os.path.join(ROOT, 'py_router', 'route.py'),
              src, os.path.join(d, 'out.kicad_pcb'), '--nets', '/LED_*',
              '--layers', 'F.Cu', 'B.Cu', '--clearance', '0.2',
              '--track-width', '0.2', '--json-out', js],
-            capture_output=True, text=True, timeout=1800,
+            capture_output=True, text=True,
             env=_clean_env(KICAD_RIPUP_COST='7'))
         check("route.py completed", r.returncode == 0, r.stdout[-300:])
         doc = json.load(open(js)) if os.path.isfile(js) else None

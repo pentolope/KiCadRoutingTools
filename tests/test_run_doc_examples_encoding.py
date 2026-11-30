@@ -64,7 +64,7 @@ def run_doc(tmp, name, body):
     with io.open(driver, 'w', encoding='utf-8') as f:
         f.write(DRIVER)
     r = subprocess.run([sys.executable, '-X', 'utf8=0', driver, doc, HERE],
-                       capture_output=True, env=child_env(), timeout=600)
+                       capture_output=True, env=child_env())
     out = (r.stdout + r.stderr).decode('utf-8', errors='replace')
     return r.returncode, out
 

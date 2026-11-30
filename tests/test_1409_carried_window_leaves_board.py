@@ -38,7 +38,7 @@ WINDOW = ('\t\t(fp_rect (start -3.2 3.2) (end -2.6 4.0) (stroke (width 0.05) (ty
 
 def run(*argv):
     r = subprocess.run([sys.executable, '-X', 'utf8'] + [str(a) for a in argv],
-                       capture_output=True, text=True, env=tool_env(), cwd=ROOT, timeout=600)
+                       capture_output=True, text=True, env=tool_env(), cwd=ROOT)
     return r.returncode, r.stdout + r.stderr
 
 

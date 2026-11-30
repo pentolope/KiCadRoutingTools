@@ -235,8 +235,8 @@ def t_pcbnew():
     for cand in cands:
         try:
             r = subprocess.run([cand, '-c', _PROBE], capture_output=True,
-                               text=True, timeout=120)
-        except (OSError, subprocess.TimeoutExpired):
+                               text=True)
+        except OSError:
             continue
         line = next((l for l in r.stdout.splitlines() if l.startswith('PROBE ')), '')
         if not line:

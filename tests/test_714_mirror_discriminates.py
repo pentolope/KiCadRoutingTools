@@ -50,8 +50,6 @@ sys.path.insert(0, os.path.join(REPO, 'py_router'))
 sys.path.insert(0, os.path.join(REPO, 'py_placer'))
 sys.path.insert(0, TESTS)
 
-RUN_ALL_TIMEOUT = 300
-
 FIXTURES = [
     ('tigard', 'J7'),
     ('tigard', 'J1'),

@@ -51,7 +51,7 @@ def run_tool(board, json_out):
     r = subprocess.run([sys.executable, '-X', 'utf8', TOOL, board,
                         '--json', json_out],
                        capture_output=True, text=True, encoding='utf-8',
-                       errors='replace', timeout=600, cwd=ROOT)
+                       errors='replace', cwd=ROOT)
     doc = None
     if os.path.isfile(json_out):
         with open(json_out, encoding='utf-8') as f:

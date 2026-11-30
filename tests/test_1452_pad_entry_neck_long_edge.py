@@ -47,7 +47,6 @@ from routing_diagnostics import static_boxin_hint            # noqa: E402
 from run_utils import check as run_check, evidence, tool     # noqa: E402
 from single_ended_routing import _pad_entry_zone_mm          # noqa: E402
 
-RUN_ALL_TIMEOUT = 300
 FIXTURE = os.path.join(ROOT, 'tests', 'fixtures', '1452', 'neck.kicad_pcb')
 NET_W, TRACK_W, CLEARANCE = 0.5, 0.25, 0.2
 fails = []

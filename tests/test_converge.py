@@ -812,7 +812,7 @@ def test_where_oracle_prints_the_join_work_list():
     if find_kicad_cli() is None:
         print("  SKIP: kicad-cli not installed")
         return
-    r = _cv(['where', BOARD, '--oracle', '--nets', 'GND'], timeout=600)
+    r = _cv(['where', BOARD, '--oracle', '--nets', 'GND'])
     assert 'ORACLE:' in r.stdout, r.stdout[:1500]
     assert 'join(s) remain' in r.stdout
     assert ' <-> ' in r.stdout, "no pair spec printed:\n" + r.stdout[:1500]

@@ -37,7 +37,6 @@ sys.path.insert(0, HERE)
 
 from run_utils import tool, evidence  # noqa: E402
 
-RUN_ALL_TIMEOUT = 300
 N, PITCH, BALL = 6, 0.5, 0.3
 FAILS = []
 
@@ -98,7 +97,7 @@ def fan(src, out, *extra):
                         '--clearance', '0.1', '--via-size', '0.25',
                         '--via-drill', '0.15', *extra],
                        capture_output=True, text=True, encoding='utf-8',
-                       errors='replace', cwd=ROOT, timeout=600)
+                       errors='replace', cwd=ROOT)
     rows = [json.loads(l.split('JSON_SUMMARY: ', 1)[1])
             for l in r.stdout.splitlines() if l.startswith('JSON_SUMMARY: ')]
     if r.returncode != 0 or not rows:

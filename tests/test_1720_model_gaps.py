@@ -38,7 +38,6 @@ import numpy as np                                            # noqa: E402
 
 import run_utils                                              # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 BOARD = os.path.join(ROOT, 'kicad_files', 'tigard.kicad_pcb')
 REF = 'J7'                     # a side-entry header: its mouth is a cavity
 TOOL = os.path.join(ROOT, 'py_tools', 'cover_facts.py')

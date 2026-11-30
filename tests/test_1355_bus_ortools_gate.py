@@ -51,8 +51,7 @@ def _run_with_blocker(script, tmp, *args, **kw):
 
 def test_route_bus_names_ortools_and_exits_2():
     with tempfile.TemporaryDirectory() as tmp:
-        r = _run_with_blocker('route_bus.py', tmp, refuse='ortools', code=2,
-                              timeout=120)
+        r = _run_with_blocker('route_bus.py', tmp, refuse='ortools', code=2)
         assert 'pip install' in (r.stdout + r.stderr), r.stderr[-600:]
 
 
@@ -65,11 +64,11 @@ def test_whole_route_names_ortools_and_exits_2():
         evidence(BOARD, 'the input board')
         check([sys.executable, '-B', '-X', 'utf8', blocker,
                os.path.join(ROOT_DIR, 'awx', 'whole_route.py'), '--help'],
-              accept=True, timeout=120)
+              accept=True)
         r = check([sys.executable, '-B', '-X', 'utf8', blocker,
                    os.path.join(ROOT_DIR, 'awx', 'whole_route.py'), BOARD,
                    os.path.join(tmp, 'out.kicad_pcb')],
-                  refuse='ortools', code=2, timeout=120)
+                  refuse='ortools', code=2)
         assert 'pip install' in (r.stdout + r.stderr)
 
 

@@ -65,8 +65,6 @@ import subprocess
 import sys
 import tempfile
 
-RUN_ALL_TIMEOUT = 600
-
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 for _p in (os.path.join(ROOT, 'tests'), os.path.join(ROOT, 'py_placer'),
            ROOT):

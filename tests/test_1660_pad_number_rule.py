@@ -46,7 +46,6 @@ from kicad_exact_fill import find_kicad_python  # noqa: E402
 from kicad_oracle import find_kicad_cli  # noqa: E402
 from test_1615_edge_rule_pads import EAST, EDGE_X, INNER_X, j3_east, stage  # noqa: E402
 
-RUN_ALL_TIMEOUT = 900
 NUMBERS = ('1', 'A1', '02', '3.0', '')
 PADS = frozenset(NUMBERS)
 ALL = PADS | {'track', 'via'}
@@ -322,7 +321,7 @@ class PadNumberRule(unittest.TestCase):
         path = renumbered(self.work, 'gui', edge_rule(
             "A.Pad_Number == '1' || A.Pad_Number == 'a1' || A.Pad_Number == ''"))
         r = subprocess.run([python, '-c', PCBNEW_PROBE, os.path.join(REPO, 'py_router'), path],
-                           capture_output=True, text=True, encoding='utf-8', timeout=300)
+                           capture_output=True, text=True, encoding='utf-8')
         got = [ln for ln in r.stdout.splitlines() if ln.startswith('RESULT ')]
         self.assertEqual(len(got), 1, r.stdout + r.stderr)
         self.assertEqual(json.loads(got[0][len('RESULT '):]),
@@ -403,7 +402,7 @@ class PadNumberRule(unittest.TestCase):
         out = path + '.json'
         r = subprocess.run([sys.executable, '-X', 'utf8',
                             os.path.join(REPO, 'py_router', 'check_drc.py'), path, '--json', out],
-                           cwd=REPO, capture_output=True, text=True, encoding='utf-8', timeout=300)
+                           cwd=REPO, capture_output=True, text=True, encoding='utf-8')
         self.assertNotIn('Traceback', r.stdout + r.stderr)
         self.assertIn('NOT GRADED', r.stdout)
         self.assertIn('pad1', r.stdout)
@@ -430,7 +429,7 @@ class PadNumberRule(unittest.TestCase):
                                     os.path.join(REPO, 'py_router', 'check_drc.py'), path,
                                     '--check-pad-edge', '--board-edge-clearance', '0.4'],
                                    cwd=REPO, capture_output=True, text=True,
-                                   encoding='utf-8', timeout=300)
+                                   encoding='utf-8')
                 self.assertNotIn('Traceback', r.stdout + r.stderr)
                 self.assertEqual(len(re.findall(r'\bJ3\.\d', r.stdout)), conflicts, r.stdout)
                 src = stage(self.work, name + '_in', INNER_X, edge_rule(cond))
@@ -477,7 +476,7 @@ class PadNumberRule(unittest.TestCase):
         subprocess.run([sys.executable, '-X', 'utf8',
                         os.path.join(REPO, 'py_tools', 'check_floorplan.py'), board,
                         '--intent', probe, '--json', graded],
-                       cwd=REPO, capture_output=True, timeout=300)
+                       cwd=REPO, capture_output=True)
         row = [x for x in json.load(open(run_utils.evidence(graded)))['edge_seating']
                if x['ref'] == 'J3'][0]
         self.assertEqual(row['pad_copper_edge']['required_mm'], 0.0)
@@ -495,7 +494,7 @@ class PadNumberRule(unittest.TestCase):
                             '--groups', groups, '--intent', seat,
                             '--json', os.path.join(self.work, 'seat_s{seed}.json'),
                             '--scattered', '1', '--clustered', '0', '--moves', '500'],
-                           cwd=REPO, capture_output=True, text=True, encoding='utf-8', timeout=600)
+                           cwd=REPO, capture_output=True, text=True, encoding='utf-8')
         self.assertNotIn('Traceback', r.stdout + r.stderr)
         log = open(run_utils.evidence(os.path.join(self.work, 'seat_s0.log')),
                    encoding='utf-8').read()

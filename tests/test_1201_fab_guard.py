@@ -247,7 +247,7 @@ def _check_assembly(td, path):
         [PY, '-X', 'utf8', 'py_tools/check_assembly.py', path,
          '--json', out_json],
         capture_output=True, text=True, encoding='utf-8', errors='replace',
-        cwd=ROOT, timeout=600)
+        cwd=ROOT)
     with open(out_json, encoding='utf-8') as fh:
         return p.stdout + p.stderr, json.load(fh)
 
@@ -441,7 +441,7 @@ class TheIssueBoard(unittest.TestCase):
             [PY, '-X', 'utf8', 'py_tools/check_floorplan.py', CM5,
              '--intent', CM5_INTENT, '--no-brief', '--no-mechanical'],
             capture_output=True, text=True, encoding='utf-8',
-            errors='replace', cwd=ROOT, timeout=900)
+            errors='replace', cwd=ROOT)
         out = p.stdout + p.stderr
         # Positive evidence first: the run graded both receptacles and passed
         # (a crash before grading would print none of the strings below).

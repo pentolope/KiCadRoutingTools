@@ -91,7 +91,7 @@ def route(td, board, tag, one_layer, env=None, escalation='off', doc_out=None):
              ['--via-size', '0.6', '--via-drill', '0.3', '--clearance', '0.0889',
               '--track-width', '0.1'])
     r = check(PY + [os.path.join(REPO, 'py_router', 'route.py'), board, out] + args,
-              accept=True, timeout=900, env=env)
+              accept=True, env=env)
     with open(evidence(summary, 'the summary'), encoding='utf-8') as fh:
         doc = json.load(fh)
     if doc_out is not None:

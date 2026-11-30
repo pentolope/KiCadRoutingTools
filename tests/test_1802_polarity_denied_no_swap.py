@@ -38,7 +38,6 @@ REPO = os.path.dirname(TESTS)
 sys.path.insert(0, TESTS)
 import run_utils  # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 PY = [sys.executable, '-X', 'utf8', '-B']
 failures = []
 

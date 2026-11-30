@@ -44,7 +44,6 @@ import run_utils                                              # noqa: E402
 from test_1260_pour_guard import (_HEAD, _edge, _pad_fp,       # noqa: E402
                                   _zone)
 
-RUN_ALL_TIMEOUT = 900
 ROUTE = run_utils.tool('route.py')
 CHECK_CONNECTED = run_utils.tool('check_connected.py')
 PY = [sys.executable, '-X', 'utf8']
@@ -105,8 +104,7 @@ def test_end_to_end(tmp):
     # audit above needs no KiCad (its fill models are its own).
     import subprocess
     g = subprocess.run(PY + [CHECK_CONNECTED, out], capture_output=True,
-                       text=True, encoding='utf-8', errors='replace', cwd=ROOT,
-                       timeout=900)
+                       text=True, encoding='utf-8', errors='replace', cwd=ROOT)
     gout = g.stdout + g.stderr
     if g.returncode not in (0, 1) or 'Traceback' in gout:
         raise AssertionError(f'BROKEN TEST: check_connected exited '

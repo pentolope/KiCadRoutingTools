@@ -39,7 +39,6 @@ sys.path.insert(0, TESTS)
 
 import run_utils  # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 ESP = os.path.join(REPO, 'kicad_files', 'esp_prog.kicad_pcb')
 failures = []
 

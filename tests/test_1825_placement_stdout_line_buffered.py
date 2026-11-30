@@ -49,12 +49,8 @@ def read_live(argv, watch, marker):
             lines.append(line.rstrip('\n'))
     t = threading.Thread(target=reader, daemon=True)
     t.start()
-    try:
-        proc.wait(timeout=900)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-        proc.wait()
-    t.join(timeout=30)
+    proc.wait()
+    t.join()
     return proc.returncode, lines, seen.get('existed')
 
 

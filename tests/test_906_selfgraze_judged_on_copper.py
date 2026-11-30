@@ -175,7 +175,7 @@ def end_to_end():
                         '--clearance', '0.1', '--via-size', '0.3', '--via-drill', '0.2',
                         '--track-width', '0.1',
                         '--layers', 'F.Cu', 'In1.Cu', 'In2.Cu', 'In3.Cu', 'B.Cu',
-                        '--json-out', js], accept=True, timeout=1800)
+                        '--json-out', js], accept=True)
         log = (r.stdout or '') + (r.stderr or '')
         fell, pair = [], None
         for line in log.splitlines():

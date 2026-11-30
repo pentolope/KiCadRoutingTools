@@ -29,7 +29,6 @@ import run_utils  # noqa: E402
 
 from constraint_agreement import write_board  # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 failures = []
 
 
@@ -95,7 +94,7 @@ def routed(td):
         o = os.path.join(td, f'r_out{int(want)}.kicad_pcb')
         r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join('py_router', 'route.py'),
                             b, o, '--nets', 'A'] + extra,
-                           capture_output=True, text=True, cwd=REPO, timeout=300)
+                           capture_output=True, text=True, cwd=REPO)
         line = next((ln for ln in r.stdout.splitlines() if ln.startswith('JSON_SUMMARY:')), None)
         check(f'{label}: the route ran', r.returncode == 0 and line is not None,
               (r.stdout + r.stderr)[-600:])

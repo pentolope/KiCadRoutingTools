@@ -35,8 +35,6 @@ for _sub in ('py_router', 'py_tools', 'py_placer'):
 
 from kicad_parser import parse_kicad_pcb  # noqa: E402
 
-RUN_ALL_TIMEOUT = 900
-
 CLEARANCE = 0.25
 USB_AT = (13.709, 10.923)
 

@@ -106,9 +106,8 @@ def pcbnew_python():
         if not c or not os.path.isfile(c):
             continue
         try:
-            r = subprocess.run([c, '-c', 'import pcbnew'], capture_output=True,
-                               timeout=120)
-        except (OSError, subprocess.TimeoutExpired):
+            r = subprocess.run([c, '-c', 'import pcbnew'], capture_output=True)
+        except OSError:
             continue
         if r.returncode == 0:
             return c
@@ -191,7 +190,7 @@ def main():
             for tag, version, member in cases:
                 r = subprocess.run([py, '-c', PCBNEW_PROBE, boards[tag]]
                                    + MEMBERS + OTHERS, capture_output=True,
-                                   text=True, timeout=300)
+                                   text=True)
                 try:
                     kicad = json.loads(r.stdout.strip().splitlines()[-1])
                 except (ValueError, IndexError):

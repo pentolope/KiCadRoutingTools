@@ -130,7 +130,7 @@ except ImportError:
     else:
         _r = subprocess.run([_kp, '-X', 'utf8', os.path.abspath(__file__)],
                             capture_output=True, text=True, encoding='utf-8',
-                            errors='replace', timeout=600)
+                            errors='replace')
         for _ln in _r.stdout.splitlines():
             if 'm_MinConn' in _ln or 'GUI:' in _ln:
                 print('  [KiCad python]' + _ln)

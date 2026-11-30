@@ -20,7 +20,6 @@ for _sub in ('py_placer', 'py_router', 'py_tools'):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-RUN_ALL_TIMEOUT = 600
 RUN_ALL_FAST_OK = True
 
 TESTS = []

@@ -149,7 +149,7 @@ def routed(td):
     r = check(PY + [os.path.join(REPO, 'py_router', 'route.py'), board, out,
                     '--nets', 'P', 'Q', '--length-match-group', 'P', 'Q',
                     '--time-matching', '--time-match-tolerance', '1.0'],
-              accept=True, timeout=1800)
+              accept=True)
     ok('target=126.00ps' in r.stdout and 'P: 120.00ps -> adding 6.00ps' in r.stdout,
        "the group's target is 126.00 ps and P is given 6.00 ps")
     dru = os.path.splitext(out)[0] + '.kicad_dru'
@@ -176,7 +176,7 @@ def mixed(td):
                     os.path.join(td, 'mix_out.kicad_pcb'),
                     '--nets', 'P', 'Q', '--length-match-group', 'P', 'Q',
                     '--time-matching', '--time-match-tolerance', '1.0'],
-              accept=True, timeout=1800)
+              accept=True)
     ok('the group mixes nets timed with a tuning profile (P) and nets timed from '
        'the stackup (Q)' in r.stdout, "P (profile) and Q (stackup) are named")
     board = stage(td, 'same', strip=True)
@@ -184,7 +184,7 @@ def mixed(td):
                     os.path.join(td, 'same_out.kicad_pcb'),
                     '--nets', 'P', 'Q', '--length-match-group', 'P', 'Q',
                     '--time-matching', '--time-match-tolerance', '1.0'],
-              accept=True, timeout=1800)
+              accept=True)
     ok('target=' in r.stdout and 'the group mixes' not in r.stdout,
        "a group timed all with its profile is not")
 

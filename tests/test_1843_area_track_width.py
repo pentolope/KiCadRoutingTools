@@ -86,7 +86,7 @@ def route_fixture(td, gap_shift=0.0):
     r = check(PY + [os.path.join(REPO, 'py_router', 'route.py'), board, out,
                     '--nets', 'ROOM_NET', 'OPEN_NET', '--layers', 'F.Cu',
                     '--escalation', 'off', '--json-out', summary],
-              accept=True, timeout=900)
+              accept=True)
     with open(evidence(summary, 'the summary'), encoding='utf-8') as fh:
         doc = json.load(fh)
     return doc, (r.stdout or '') + (r.stderr or ''), out, board

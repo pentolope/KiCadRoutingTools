@@ -39,7 +39,6 @@ sys.path.insert(0, TESTS)
 
 import run_utils  # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 ESP = os.path.join(REPO, 'tests', 'fixtures', 'run25', 'esp_prog_placed.kicad_pcb')
 SODIMM = ('C:/Program Files/KiCad/10.0/share/kicad/footprints/Connector_PCBEdge.pretty/'
           'SODIMM-260_DDR4_H4.0-5.2_OrientationStd_Socket.kicad_mod')

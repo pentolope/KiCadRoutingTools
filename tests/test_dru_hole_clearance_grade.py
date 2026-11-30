@@ -247,7 +247,7 @@ def kicad(boards, cli):
         rep = path + '.kicad.json'
         subprocess.run([cli, 'pcb', 'drc', '--format', 'json', '--severity-all',
                         '--all-track-errors', '-o', rep, path],
-                       capture_output=True, text=True, timeout=600)
+                       capture_output=True, text=True)
         with open(evidence(rep, 'kicad-cli DRC report'), encoding='utf-8') as fh:
             rep = json.load(fh)
         rows = [v for v in rep['violations'] if v['type'] == 'hole_clearance']

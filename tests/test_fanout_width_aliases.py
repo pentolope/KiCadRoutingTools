@@ -48,7 +48,7 @@ def test_both_clis_accept_both_spellings():
             r = subprocess.run(
                 [sys.executable, os.path.join(_ROOT, 'py_router', tool),
                  '/nonexistent.kicad_pcb', '--component', 'U1', flag, '0.08'],
-                capture_output=True, text=True, timeout=120)
+                capture_output=True, text=True)
             # The board does not exist, so the run fails -- but it must fail
             # on the BOARD, never on the flag. Asserting the REASON, not just
             # a non-zero exit.

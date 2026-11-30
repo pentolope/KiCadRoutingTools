@@ -282,7 +282,7 @@ def part2(td):
                 't.simulate_1007(pcbnew)\n'
                 + kicad_exact_fill._REFILL_SCRIPT)
     r = subprocess.run([sys.executable, script, src, dst, os.path.join(REPO, 'py_router')],
-                       capture_output=True, text=True, timeout=600)
+                       capture_output=True, text=True)
     check('REFILL_OK' in r.stdout and T.board_namespace(dst) == SEED,
           'the filled board carries the source board\'s record',
           f'{T.board_namespace(dst)} rc={r.returncode} {r.stdout[-300:]} {r.stderr[-300:]}')

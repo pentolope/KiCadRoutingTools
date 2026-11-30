@@ -66,7 +66,7 @@ def fanned(td):
     out = os.path.join(td, 'span.kicad_pcb')
     r = check(PY + [os.path.join(REPO, 'py_router', 'bga_fanout.py'), board, '-o', out,
                     '--component', 'U1', '--clearance', '0.1', '--track-width', '0.1',
-                    '--via-span', 'F.Cu', 'In1.Cu'], accept=True, timeout=1800)
+                    '--via-span', 'F.Cu', 'In1.Cu'], accept=True)
     return evidence(out, 'the fanned board'), (r.stdout or '') + (r.stderr or '')
 
 

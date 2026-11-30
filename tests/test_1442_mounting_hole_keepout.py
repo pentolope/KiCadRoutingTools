@@ -250,14 +250,14 @@ def main():
         route = tool('route.py')
         free = board(os.path.join(tmp, 'free.kicad_pcb'))
         rout = os.path.join(tmp, 'free_routed.kicad_pcb')
-        py(route, free, rout, '--nets', '/SIG', accept=True, timeout=600)
+        py(route, free, rout, '--nets', '/SIG', accept=True)
         near = [h for _h, hs in hole_copper(parse(rout)) for h in hs]
         ok('without the area the route comes inside the ring (non-vacuity)',
            bool(near), str(near[:2]))
         areas = os.path.join(tmp, 'areas.kicad_pcb')
         py(adder, free, areas, '--name', 'MOUNT', '--mounting-holes', accept=True)
         rout2 = os.path.join(tmp, 'areas_routed.kicad_pcb')
-        py(route, areas, rout2, '--nets', '/SIG', accept=True, timeout=600)
+        py(route, areas, rout2, '--nets', '/SIG', accept=True)
         segs = [s for s in parse(rout2).segments if s.net_id]
         near2 = [h for _h, hs in hole_copper(parse(rout2)) for h in hs]
         ok('with the area the route keeps out, and is still routed',

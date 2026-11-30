@@ -69,7 +69,7 @@ def rule_text(name):
 
 def run(argv):
     r = subprocess.run(PY + argv, capture_output=True, text=True, cwd=REPO,
-                       encoding='utf-8', errors='replace', timeout=900)
+                       encoding='utf-8', errors='replace')
     acc = run_utils._accident((r.stdout or '') + (r.stderr or ''))
     if acc:
         raise AssertionError(f"BROKEN TEST: {argv} died from {acc!r}\n{r.stdout[-800:]}"
@@ -148,7 +148,7 @@ def kicad_rows(td, sub, names, cli):
             fh.write('(version 1)\n' + ''.join(rule_text(n) for n in names))
     rep = pcb + '.kicad.json'
     subprocess.run([cli, 'pcb', 'drc', '--format', 'json', '--severity-all', '-o', rep, pcb],
-                   capture_output=True, text=True, timeout=600)
+                   capture_output=True, text=True)
     with open(run_utils.evidence(rep, 'kicad-cli DRC report'), encoding='utf-8') as fh:
         doc = json.load(fh)
     rows = set()

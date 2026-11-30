@@ -171,8 +171,7 @@ class TestTheMarkerAlwaysArrives(unittest.TestCase):
             with open(hp, 'w', encoding='utf-8') as f:
                 f.write(harness)
             subprocess.run([sys.executable, '-X', 'utf8', hp],
-                           capture_output=True, text=True, cwd=ROOT,
-                           timeout=120)
+                           capture_output=True, text=True, cwd=ROOT)
             marker = os.path.join(td, 'logs', 'lap.done')
             self.assertTrue(os.path.exists(marker),
                             'interrupted mid-stream and wrote no marker: a '

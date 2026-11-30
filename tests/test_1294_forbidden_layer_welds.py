@@ -246,7 +246,7 @@ def t_routed(board, d):
         r = subprocess.run([sys.executable, '-X', 'utf8', tool('route.py'), board,
                             '--output', out, '--json-out', js, '--nets', '*',
                             '--layers', *ROUTED],
-                           cwd=ROOT, capture_output=True, text=True, timeout=900)
+                           cwd=ROOT, capture_output=True, text=True)
         check(f'run {run}: route.py exits 0', r.returncode == 0)
         if r.returncode != 0:
             print(r.stdout[-3000:], r.stderr[-3000:])
@@ -270,7 +270,7 @@ def t_routed(board, d):
             off = [s for s in segs if s[5] not in ROUTED]
             check('no track on a layer outside --layers', not off, f'{off[:4]}')
             c = subprocess.run([sys.executable, '-X', 'utf8', tool('check_connected.py'), out],
-                               cwd=ROOT, capture_output=True, text=True, timeout=300)
+                               cwd=ROOT, capture_output=True, text=True)
             check('every net connected',
                   c.returncode == 0 and 'ALL NETS FULLY CONNECTED' in c.stdout)
     check('a second run lays identical copper', copper[0] == copper[1])

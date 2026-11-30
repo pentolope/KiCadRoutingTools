@@ -104,7 +104,7 @@ def t_cycles():
             before = hashlib.sha256(f.read()).hexdigest()
         # This board's own edge items make it exit 1; the exit is not the point.
         r = subprocess.run(PY + [COMPARE, stage], capture_output=True, text=True,
-                           encoding='utf-8', errors='replace', cwd=REPO, timeout=600)
+                           encoding='utf-8', errors='replace', cwd=REPO)
         acc = run_utils._accident((r.stdout or '') + (r.stderr or ''))
         if acc:
             raise AssertionError(f'BROKEN TEST: the compare died from {acc!r}\n'

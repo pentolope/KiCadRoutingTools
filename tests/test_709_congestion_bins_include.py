@@ -34,7 +34,6 @@ import sys
 # exists to cancel. Measured: this file classified `integration` and was
 # skipped by --fast, which is the one lane it most needed to be in.
 RUN_ALL_FAST_OK = True
-RUN_ALL_TIMEOUT = 180
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'py_router'))

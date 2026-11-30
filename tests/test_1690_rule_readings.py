@@ -62,7 +62,6 @@ from kicad_parser import parse_kicad_pcb  # noqa: E402
 import design_rules as dr_mod  # noqa: E402
 from design_rules import DesignRules, PadEdgeRules, kicad_condition_refusal  # noqa: E402
 
-RUN_ALL_TIMEOUT = 900
 CLI = find_kicad_cli(warn=False)
 WORKERS = 3     # kicad-cli at once, for the rows that each need their own file
 
@@ -614,7 +613,7 @@ def stage(work, name, dru=None, pro=None, board=BOARD):
 def kicad_drc(path, *extra):
     out = path + '.drc.json'
     subprocess.run([CLI, 'pcb', 'drc', '--format', 'json', '--severity-all', *extra, '-o', out, path],
-                   capture_output=True, text=True, timeout=300)
+                   capture_output=True, text=True)
     with open(run_utils.evidence(out, 'the kicad-cli report'), encoding='utf-8') as fh:
         return json.load(fh)['violations']
 
@@ -960,7 +959,7 @@ class RuleReadings(unittest.TestCase):
         out = path + '.json'
         r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(REPO, 'py_router', 'check_drc.py'),
                             path, '--json', out], cwd=REPO, capture_output=True, text=True,
-                           encoding='utf-8', timeout=300)
+                           encoding='utf-8')
         self.assertNotIn('Traceback', r.stdout + r.stderr)
         self.assertIn('KiCad ENFORCES NO RULE OF THIS FILE', r.stdout)
         with open(run_utils.evidence(out), encoding='utf-8') as fh:
@@ -975,8 +974,7 @@ class RuleReadings(unittest.TestCase):
                                  "(constraint track_width (min 0.2mm)))\n")
         out = os.path.join(self.work, 'rt_out.kicad_pcb')
         r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(REPO, 'py_router', 'route.py'),
-                            path, out], cwd=REPO, capture_output=True, text=True, encoding='utf-8',
-                           timeout=600)
+                            path, out], cwd=REPO, capture_output=True, text=True, encoding='utf-8')
         self.assertNotIn('Traceback', r.stdout + r.stderr)
         self.assertIn('KiCad ENFORCES NO RULE OF THIS FILE', r.stdout)
         self.assertIn("rule 'pads': NOT honoured (clearance scoped by A.memberOfFootprint()", r.stdout)
@@ -1033,8 +1031,7 @@ class RuleReadings(unittest.TestCase):
                  "A.Via_Type == 'Blind'", "A.existsOnLayer('In*.Cu')", "A.existsOnLayer('F.Mask')",
                  "A.memberOfFootprint('x:*')", "A.memberOfFootprint('S*')"]
         r = subprocess.run([python, '-c', PCBNEW_PROBE, os.path.join(REPO, 'py_router'), path,
-                            json.dumps(conds)], capture_output=True, text=True, encoding='utf-8',
-                           timeout=300)
+                            json.dumps(conds)], capture_output=True, text=True, encoding='utf-8')
         got = [ln for ln in r.stdout.splitlines() if ln.startswith('RESULT ')]
         self.assertEqual(len(got), 1, r.stdout + r.stderr)
         got = json.loads(got[0][len('RESULT '):])

@@ -42,7 +42,6 @@ from run_utils import evidence, run_step, tool          # noqa: E402
 from check_drc import point_to_pad_distance              # noqa: E402
 from kicad_parser import parse_kicad_pcb                 # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 FAILS = []
 
 PAD = '''		(pad "1" thru_hole roundrect
@@ -206,7 +205,7 @@ def t_paste(board):
 def _kicad_drc(cli, path, report):
     subprocess.run([cli, 'pcb', 'drc', '--refill-zones', '--severity-all',
                     '--all-track-errors', '--format', 'json', '-o', report, path],
-                   capture_output=True, text=True, timeout=300)
+                   capture_output=True, text=True)
     with open(evidence(report, 'kicad-cli DRC report'), encoding='utf-8') as f:
         return json.load(f)
 

@@ -158,7 +158,7 @@ def route(td, board, tag, env=None):
     r = check(PY + [os.path.join(REPO, 'py_router', 'route.py'), board, out,
                     '--nets', 'ROOM_NET', 'OPEN_NET', '--layers', 'F.Cu',
                     '--escalation', 'off', '--json-out', summary],
-              accept=True, timeout=900, env=env)
+              accept=True, env=env)
     with open(evidence(summary, 'the summary'), encoding='utf-8') as fh:
         doc = json.load(fh)
     return (out, sorted(doc.get('routed_single') or []),

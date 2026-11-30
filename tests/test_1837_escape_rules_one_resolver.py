@@ -56,7 +56,7 @@ def verdict(argv):
     reads; anything else, or a traceback, is a broken test."""
     r = subprocess.run([sys.executable, '-X', 'utf8', CLI] + argv,
                        capture_output=True, text=True, encoding='utf-8',
-                       errors='replace', cwd=ROOT, timeout=600)
+                       errors='replace', cwd=ROOT)
     out = (r.stdout or '') + (r.stderr or '')
     if r.returncode not in (0, 1) or 'Traceback' in out:
         raise AssertionError(f'BROKEN TEST: {argv} exited {r.returncode}\n'

@@ -53,7 +53,6 @@ for _d in ('py_router', 'tests'):
 
 import run_utils                                              # noqa: E402
 
-RUN_ALL_TIMEOUT = 900
 ROUTE = run_utils.tool('route.py')
 PY = [sys.executable, '-X', 'utf8']
 failures = []

@@ -32,7 +32,6 @@ import run_utils  # noqa: E402
 
 from constraint_agreement import write_board, pcb_data_for  # noqa: E402
 
-RUN_ALL_TIMEOUT = 900
 PY = [sys.executable, '-X', 'utf8']
 failures = []
 

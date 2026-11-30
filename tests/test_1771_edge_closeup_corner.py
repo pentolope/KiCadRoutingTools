@@ -30,7 +30,6 @@ for _p in ('py_tools', 'py_router', 'py_placer', 'tests'):
 
 import run_utils                                              # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 BOARD = os.path.join(ROOT, 'kicad_files', 'tigard.kicad_pcb')
 TOOL = os.path.join(ROOT, 'py_tools', 'edge_closeup.py')
 COPY = os.path.join(ROOT, 'py_router', 'copy_board.py')

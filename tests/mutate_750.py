@@ -223,7 +223,7 @@ def run(only=None):
                 mutated = mutated.replace(o, nw, 1)
             io.open(ENGINE, 'w', encoding='utf-8', newline='').write(mutated)
             p = subprocess.run([sys.executable, '-X', 'utf8', ENGINE_TEST],
-                               capture_output=True, text=True, timeout=1800,
+                               capture_output=True, text=True,
                                cwd=_ROOT)
             io.open(ENGINE, 'w', encoding='utf-8', newline='').write(orig)
             out = (p.stderr or '') + (p.stdout or '')

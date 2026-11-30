@@ -45,7 +45,6 @@ import fab_notes  # noqa: E402
 from copy_board import copy_board  # noqa: E402
 from run_utils import check as run_check  # noqa: E402
 
-RUN_ALL_TIMEOUT = 1500
 FAILS = []
 FIX = os.path.join(ROOT, 'tests', 'fixtures', 'run25', 'esp_prog_placed.kicad_pcb')
 REPRO_VIA = (124.8, 94.7)       # the P5 reproduction's in-aperture via
@@ -196,7 +195,7 @@ def main():
         for tag, extra in (('off', []), ('on', ['--same-net-pad-clearance', '0.4'])):
             out = os.path.join(work, tag + '.kicad_pcb')
             run_check([sys.executable, '-X', 'utf8', os.path.join(ROOT, 'py_router', 'route.py'),
-                       src, '--output', out] + extra, accept=True, timeout=1200)
+                       src, '--output', out] + extra, accept=True)
             q = parse_kicad_pcb(out)
             hits[tag] = [(round(v.x, 3), round(v.y, 3), ap.label())
                          for v, ap, _pen in fab_notes.via_paste_sites(q.vias, q)

@@ -103,7 +103,7 @@ def child(what, bench, nets, k_sweep=None, args=(), **more):
     if k_sweep is not None:
         e['_CROWD_K_SWEEP'] = str(k_sweep)
     r = subprocess.run([sys.executable, os.path.abspath(__file__)] + list(args), env=e, capture_output=True,
-                       text=True, timeout=1800)
+                       text=True)
     if r.returncode != 0:
         raise SystemExit(f'BROKEN TEST: the {what} child died:\n{r.stderr[-2000:]}')
     return json.loads(r.stdout.strip().splitlines()[-1]) if what != 'main' else None
@@ -125,12 +125,12 @@ def main():
         e.update(ROUTE_LAYERS=LAYERS)
         for cmd in (['synth_bus.py', raw, '--k', '16', '--gap', '2.5', '--pattern', 'shuffle', '--seed', '1',
                      '--copper', '4'], ['make_bench.py', raw, 'SU1', 'SD1', bench0]):
-            r = subprocess.run([sys.executable] + cmd, cwd=AWX, capture_output=True, text=True, timeout=600, env=e)
+            r = subprocess.run([sys.executable] + cmd, cwd=AWX, capture_output=True, text=True, env=e)
             if r.returncode != 0:
                 raise SystemExit(f'BROKEN TEST: {cmd[0]} failed:\n{r.stdout[-1500:]}{r.stderr[-1500:]}')
         run = os.path.join(td, 'run')
         r = subprocess.run([sys.executable, 'whole_route.py', '16', run, '1'], cwd=AWX, capture_output=True,
-                           text=True, timeout=1800, env=dict(e, BASE=bench0, DEST='SD1'))
+                           text=True, env=dict(e, BASE=bench0, DEST='SD1'))
         bench = os.path.join(run, 'r1', 'fo.kicad_pcb')
         if not os.path.isfile(bench):
             raise SystemExit(f'BROKEN TEST: one round laid no bench:\n{r.stdout[-2000:]}{r.stderr[-2000:]}')

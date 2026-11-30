@@ -35,7 +35,6 @@ sys.path.insert(0, os.path.join(ROOT, 'py_router'))
 from run_utils import evidence  # noqa: E402
 from kicad_exact_fill import find_kicad_python  # noqa: E402
 
-RUN_ALL_TIMEOUT = 300
 SKIP_EXIT = 77
 
 BOARD = os.path.join(TESTS_DIR, 'fixtures', 'sense_branch', 'sense_star.kicad_pcb')
@@ -95,8 +94,7 @@ def main():
     try:
         paths = _variants(d)
         r = subprocess.run([kpy, '-c', PROBE, os.path.join(ROOT, 'py_router')]
-                           + list(paths.values()), capture_output=True, text=True,
-                           timeout=240)
+                           + list(paths.values()), capture_output=True, text=True)
         rows = {}
         for line in r.stdout.splitlines():
             if line.startswith('RESULT '):

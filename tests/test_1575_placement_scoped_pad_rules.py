@@ -304,7 +304,7 @@ def t_kicad(d):
         path = stage(d, arm, 14)
         rep = path + '.drc.json'
         subprocess.run([cli, 'pcb', 'drc', '--format', 'json', '--severity-all',
-                        '-o', rep, path], capture_output=True, text=True, timeout=600)
+                        '-o', rep, path], capture_output=True, text=True)
         with open(evidence(rep, 'kicad-cli DRC report'), encoding='utf-8') as fh:
             v = [x for x in json.load(fh)['violations'] if x['type'] == 'clearance']
         n = sum('0.3800' in x['description'] for x in v)

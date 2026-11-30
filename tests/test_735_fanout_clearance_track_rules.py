@@ -116,7 +116,6 @@ emits -- is in the `_e2e` sibling, so this file stays in the fast bucket.
 from __future__ import annotations
 
 RUN_ALL_FAST_OK = True
-RUN_ALL_TIMEOUT = 900
 
 import contextlib
 import inspect

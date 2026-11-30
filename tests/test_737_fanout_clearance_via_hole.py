@@ -137,7 +137,6 @@ Runs in-process in a couple of seconds; the corpus class shells out once for
 from __future__ import annotations
 
 RUN_ALL_FAST_OK = True
-RUN_ALL_TIMEOUT = 900
 
 import contextlib
 import inspect

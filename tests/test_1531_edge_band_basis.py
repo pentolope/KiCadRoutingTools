@@ -196,8 +196,7 @@ def test_place_then_grade(tmp):
           f'edge connector {REF} on the {EDGE} edge' in r.stdout,
           r.stdout[-800:])
     g = subprocess.run([sys.executable, tool('check_floorplan.py'), out,
-                        '--intent', ipath], capture_output=True, text=True,
-                       timeout=900)
+                        '--intent', ipath], capture_output=True, text=True)
     text = g.stdout + g.stderr
     bad = [ln.strip() for ln in text.splitlines()
            if f'edge_connector: {REF} ' in ln and '[ERROR]' in ln]

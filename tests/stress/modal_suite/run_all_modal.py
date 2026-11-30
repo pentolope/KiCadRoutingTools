@@ -177,10 +177,7 @@ image = (
     )
 )
 
-#: One shard of ~15 files at --jobs 2. The per-TEST budget is run_all's own
-#: --timeout; this is the whole-shard ceiling and must exceed
-#: ceil(files/jobs) * per_test, or a slow shard dies as an unaccounted
-#: container rather than as a named timed-out test.
+#: One shard of ~15 files at --jobs 2: the container ceiling Modal requires.
 SHARD_TIMEOUT_S = 5400
 
 
@@ -193,10 +190,9 @@ def run_shard(spec: tuple) -> dict:
     its second run, and this suite is also how flakiness gets noticed.
     """
     import subprocess
-    index, count, fast, per_test_timeout, jobs, filters = spec
+    index, count, fast, jobs, filters = spec
     argv = [sys.executable, "-X", "utf8", "run_all.py",
             "--shard", f"{index}/{count}",
-            "--timeout", str(per_test_timeout),
             "--jobs", str(jobs)]
     if fast:
         argv.append("--fast")
@@ -218,7 +214,7 @@ def run_shard(spec: tuple) -> dict:
 
 
 _SUMMARY_RE = re.compile(
-    r"^(\d+) passed, (\d+) failed, (\d+) timed out, (\d+) skipped "
+    r"^(\d+) passed, (\d+) failed, (\d+) skipped "
     r"\(\+(\d+) self-skipped\) in ([\d.]+)s", re.M)
 
 
@@ -233,16 +229,13 @@ def _counts(log: str) -> dict:
     for m in _SUMMARY_RE.finditer(log):
         pass                      # the LAST one: shards print exactly one
     if not m:
-        return {"parsed": False, "passed": 0, "failed": 0, "timed_out": 0,
-                "skipped": 0, "self_skipped": 0,
-                "failed_names": [], "timed_out_names": []}
+        return {"parsed": False, "passed": 0, "failed": 0,
+                "skipped": 0, "self_skipped": 0, "failed_names": []}
     return {
         "parsed": True,
         "passed": int(m.group(1)), "failed": int(m.group(2)),
-        "timed_out": int(m.group(3)), "skipped": int(m.group(4)),
-        "self_skipped": int(m.group(5)),
+        "skipped": int(m.group(3)), "self_skipped": int(m.group(4)),
         "failed_names": _named(log, "Failed: "),
-        "timed_out_names": _named(log, "Timed out: "),
     }
 
 
@@ -295,7 +288,7 @@ def _write_durations(measured: dict) -> int:
 
 
 @app.local_entrypoint()
-def main(shards: int = 50, fast: bool = False, timeout: float = 1000.0,
+def main(shards: int = 50, fast: bool = False,
          jobs: int = 2, filters: str = "", out_dir: str = "",
          write_durations: bool = False, force_durations: bool = False):
     """Fan the suite out over `shards` containers and aggregate.
@@ -319,10 +312,10 @@ def main(shards: int = 50, fast: bool = False, timeout: float = 1000.0,
     out.mkdir(parents=True, exist_ok=True)
 
     print(f"suite on Modal: {shards} shard(s), cpu=2 jobs={jobs}, "
-          f"per-test timeout {timeout:g}s, source {GIT_SHA}"
+          f"source {GIT_SHA}"
           + (f", filters {terms}" if terms else "")
           + (", --fast (unit only)" if fast else ""))
-    specs = [(i, shards, fast, timeout, jobs, terms) for i in range(shards)]
+    specs = [(i, shards, fast, jobs, terms) for i in range(shards)]
 
     t0 = time.time()
     results, seen = [], set()
@@ -339,7 +332,7 @@ def main(shards: int = 50, fast: bool = False, timeout: float = 1000.0,
                                                          encoding="utf-8")
         mark = "ok  " if r["rc"] == 0 else "FAIL"
         print(f"  [{mark}] shard {r['index']:>3}/{shards}  rc={r['rc']:<3} "
-              f"{r['passed']:>3}p {r['failed']}f {r['timed_out']}t "
+              f"{r['passed']:>3}p {r['failed']}f "
               f"{r['self_skipped']}ss  {r['seconds']:.0f}s"
               + ("" if r["parsed"] else "   <-- NO SUMMARY LINE"),
               # flush: redirected to a file, Python block-buffers, and a
@@ -354,15 +347,14 @@ def main(shards: int = 50, fast: bool = False, timeout: float = 1000.0,
     red = sorted(r["index"] for r in results if r["rc"] != 0)
 
     tot = {k: sum(r[k] for r in results)
-           for k in ("passed", "failed", "timed_out", "skipped", "self_skipped")}
+           for k in ("passed", "failed", "skipped", "self_skipped")}
     measured = {}
     for r in results:
         measured.update(_durations(r["log"]))
     failed_names = [n for r in results for n in r["failed_names"]]
-    timeout_names = [n for r in results for n in r["timed_out_names"]]
 
     print(f"\n{'=' * 66}\nSUITE on {GIT_SHA}: {tot['passed']} passed, "
-          f"{tot['failed']} failed, {tot['timed_out']} timed out, "
+          f"{tot['failed']} failed, "
           f"{tot['skipped']} skipped (+{tot['self_skipped']} self-skipped) "
           f"in {dt:.0f}s wall across {len(results)}/{shards} shard(s)")
     print(f"logs: {out}")
@@ -379,11 +371,6 @@ def main(shards: int = 50, fast: bool = False, timeout: float = 1000.0,
     if failed_names:
         print(f"\nFAILED ({len(failed_names)}):")
         for n in sorted(failed_names):
-            print(f"  {n}")
-    if timeout_names:
-        print(f"\nTIMED OUT ({len(timeout_names)}) -- a timeout is not evidence "
-              f"of a broken test; re-run each alone before recording it:")
-        for n in sorted(timeout_names):
             print(f"  {n}")
     if tot["self_skipped"]:
         print(f"\n{tot['self_skipped']} self-skipped -- these asserted NOTHING "

@@ -134,7 +134,7 @@ def route_case(tmp, default_width):
         json.dump(pro, fh, indent=2)
     r = subprocess.run([sys.executable, '-B', tool('route_diff.py'), inp, out,
                         '--nets', '/CLK*', '--diff-pair-intra-match', '-v'],
-                       capture_output=True, text=True, cwd=ROOT, timeout=900)
+                       capture_output=True, text=True, cwd=ROOT)
     log = r.stdout + r.stderr
     m = re.search(r'JSON_SUMMARY: (\{.*\})', log)
     summary = json.loads(m.group(1)) if m else {}

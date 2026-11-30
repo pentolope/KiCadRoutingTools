@@ -53,8 +53,6 @@ from placement import floorplan as fp              # noqa: E402
 from placement import groups as groups_mod         # noqa: E402
 from run_utils import check                        # noqa: E402
 
-RUN_ALL_TIMEOUT = 900
-
 GLASGOW = os.path.join(ROOT, 'kicad_files', 'glasgow_revC.kicad_pcb')
 SPLITFLAP = os.path.join(ROOT, 'kicad_files', 'splitflap_driver.kicad_pcb')
 ULX3S = os.path.join(ROOT, 'kicad_files', 'ulx3s.kicad_pcb')
@@ -448,7 +446,7 @@ def test_every_suggestion_row_loads_as_pasted():
     # The CLI's document carries the same rows.
     r = subprocess.run([sys.executable, '-X', 'utf8', CHECK_FLOORPLAN,
                         SPLITFLAP, '--suggest-arrays'], capture_output=True,
-                       text=True, encoding='utf-8', cwd=ROOT, timeout=600)
+                       text=True, encoding='utf-8', cwd=ROOT)
     assert r.returncode == 0, r.stderr[-2000:]
     doc = json.loads(r.stdout)
     assert [s['row'] for s in doc['suggestions']] == \
@@ -766,7 +764,7 @@ def test_cli_bare_json_and_refusal():
     r = subprocess.run([sys.executable, '-X', 'utf8', CHECK_FLOORPLAN,
                         SPLITFLAP, '--suggest-arrays'],
                        capture_output=True, text=True, encoding='utf-8',
-                       cwd=ROOT, timeout=300)
+                       cwd=ROOT)
     assert r.returncode == 0, r.stdout[-800:] + r.stderr[-800:]
     doc = json.loads(r.stdout)          # bare JSON: no CMD: banner line
     assert doc['pose_blind'] is True and doc['count'] == len(

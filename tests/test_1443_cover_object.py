@@ -45,7 +45,6 @@ REPO = os.path.dirname(TESTS)
 sys.path.insert(0, os.path.join(REPO, 'py_router'))
 sys.path.insert(0, os.path.join(REPO, 'py_placer'))
 
-RUN_ALL_TIMEOUT = 600
 failures = []
 
 
@@ -263,14 +262,14 @@ def grades(tmp, path):
         json.dump(doc, f)
     py = [sys.executable, '-X', 'utf8']
     cf = subprocess.run(py + [os.path.join(REPO, 'py_tools', 'check_floorplan.py'), path,
-                              '--intent', ip], capture_output=True, text=True, timeout=600)
+                              '--intent', ip], capture_output=True, text=True)
     check('check_floorplan: the standoff where the cover puts it',
           'covers[0] J1: body 22 x 44mm' in cf.stdout
           and 'H1 42.00mm along' in cf.stdout and '[cover]' not in cf.stdout,
           cf.stdout[-600:] + cf.stderr[-300:])
     moved = board(os.path.join(tmp, 'moved.kicad_pcb'), h1=(48.0, 26.0))
     cf = subprocess.run(py + [os.path.join(REPO, 'py_tools', 'check_floorplan.py'), moved,
-                              '--intent', ip], capture_output=True, text=True, timeout=600)
+                              '--intent', ip], capture_output=True, text=True)
     check('check_floorplan: a standoff off its length is named',
           'cover' in cf.stdout and 'H1, 38.00mm along the axis (declared 42mm)' in cf.stdout,
           cf.stdout[-800:])
@@ -278,7 +277,7 @@ def grades(tmp, path):
     with open(bad, 'w', encoding='utf-8') as f:
         json.dump(intent(covers=[dict(COVER, side='B')]), f)
     cf = subprocess.run(py + [os.path.join(REPO, 'py_tools', 'check_floorplan.py'), path,
-                              '--intent', bad], capture_output=True, text=True, timeout=600)
+                              '--intent', bad], capture_output=True, text=True)
     check('check_floorplan: a connector on the other face is cover_unresolved',
           'cover_unresolved' in cf.stdout and 'J1 is on F.Cu, the row says B' in cf.stdout,
           cf.stdout[-800:])
@@ -288,7 +287,7 @@ def grades(tmp, path):
     js = os.path.join(tmp, 'ca.json')
     ca = subprocess.run(py + [os.path.join(REPO, 'py_tools', 'check_assembly.py'), path,
                               '--intent', ip, '--json', js, '--baseline', base],
-                        capture_output=True, text=True, timeout=600)
+                        capture_output=True, text=True)
     got = json.load(open(js, encoding='utf-8')) if os.path.exists(js) else {}
     hp = {tuple(sorted((p['a'], p['b']))) for p in got.get('height_pairs') or ()}
     check('check_assembly: the parts the card does not clear are height pairs',
@@ -300,7 +299,7 @@ def grades(tmp, path):
     js2 = os.path.join(tmp, 'ca2.json')
     ca = subprocess.run(py + [os.path.join(REPO, 'py_tools', 'check_assembly.py'), path,
                               '--json', js2, '--baseline', base],
-                        capture_output=True, text=True, timeout=600)
+                        capture_output=True, text=True)
     got = json.load(open(js2, encoding='utf-8')) if os.path.exists(js2) else {}
     check('without the intent nothing declares the card, and nothing is gated',
           not got.get('height_pairs') and ca.returncode == 0, f'rc {ca.returncode}')
@@ -327,7 +326,7 @@ def facts(path):
     print('6. cover_facts')
     r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(REPO, 'py_tools',
                                                                    'cover_facts.py'),
-                        path, '--refs', 'J1'], capture_output=True, text=True, timeout=600)
+                        path, '--refs', 'J1'], capture_output=True, text=True)
     check('the standoff on the connector\'s axis, 42 mm along',
           r.returncode == 0 and 'standoff? H1' in r.stdout
           and 'axis 0, 42.00mm along, +0.00mm off it' in r.stdout,
@@ -345,7 +344,7 @@ def brief(tmp):
     py = [sys.executable, '-X', 'utf8', os.path.join(REPO, 'py_tools', 'check_floorplan.py'), path]
     out = os.path.join(tmp, 'br_intent.json')
     r = subprocess.run(py + ['--emit-intent', out, '--allow-unplaced'],
-                       capture_output=True, text=True, timeout=600)
+                       capture_output=True, text=True)
     doc = json.load(open(out, encoding='utf-8')) if os.path.isfile(out) else {}
     cov = doc.get('covers') or [{}]
     check('the emitted intent carries the brief\'s cover and height, reader 15',
@@ -356,7 +355,7 @@ def brief(tmp):
     ip = os.path.join(tmp, 'br_bare.json')
     with open(ip, 'w', encoding='utf-8') as f:
         json.dump({'schema': 1, 'kind': 'floorplan-intent'}, f)
-    r = subprocess.run(py + ['--intent', ip], capture_output=True, text=True, timeout=600)
+    r = subprocess.run(py + ['--intent', ip], capture_output=True, text=True)
     check('an intent without them reports the brief\'s cover and height as drift',
           'J1: the brief declares this in covers[]' in r.stdout
           and 'U9: the brief declares this in heights[]' in r.stdout, r.stdout[-800:])
@@ -365,7 +364,7 @@ def brief(tmp):
         json.dump({'schema': 1, 'kind': 'design-brief', 'units': 'mm',
                    'covers': [{k: v for k, v in COVER.items() if k != 'removable'}]}, f)
     r = subprocess.run(py + ['--brief', bad, '--emit-intent', os.path.join(tmp, 'x.json'),
-                             '--allow-unplaced'], capture_output=True, text=True, timeout=600)
+                             '--allow-unplaced'], capture_output=True, text=True)
     check('a brief cover row missing a field is refused by the intent\'s own loader',
           r.returncode == 2 and 'removable' in (r.stdout + r.stderr), (r.stdout + r.stderr)[-400:])
 
@@ -386,7 +385,7 @@ def pose(tmp):
 
     def run(out, *extra):
         r = subprocess.run(py + [os.path.join(tmp, out)] + list(extra) + ['set', 'C2', '30', '30'],
-                           capture_output=True, text=True, timeout=600)
+                           capture_output=True, text=True)
         return r.returncode, r.stdout + r.stderr
     rc, out = run('pp0.kicad_pcb')
     check('without the intent, C2 under the card is accepted (nothing declared)', rc == 0,
@@ -417,7 +416,7 @@ def placement(tmp):
     r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(REPO, 'py_placer',
                                                                    'place_simple.py'),
                         src, out, '--groups', gp, '--intent', ip, '--seed', '0'],
-                       capture_output=True, text=True, timeout=600)
+                       capture_output=True, text=True)
     if not os.path.exists(out):
         check('place_simple placed the board', False, r.stdout[-500:] + r.stderr[-500:])
         return

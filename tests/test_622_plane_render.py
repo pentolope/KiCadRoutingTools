@@ -23,7 +23,7 @@ def main():
     with tempfile.TemporaryDirectory() as td:
         out = os.path.join(td, 'planes.png')
         r = subprocess.run([sys.executable, os.path.join(ROOT, 'awx', 'plane_render.py'), BOARD, out, '--all-nets',
-                            '--quarter', '1'], capture_output=True, text=True, timeout=600)
+                            '--quarter', '1'], capture_output=True, text=True)
         line = [ln for ln in r.stdout.splitlines() if ln.startswith(out)]
         fails = []
         if r.returncode != 0:

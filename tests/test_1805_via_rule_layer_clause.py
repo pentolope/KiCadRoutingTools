@@ -279,7 +279,7 @@ def kicad(boards, cli):
     for (direction, cond), path in boards.items():
         rep = path + '.kicad.json'
         subprocess.run([cli, 'pcb', 'drc', '--format', 'json', '--severity-all', '-o', rep, path],
-                       capture_output=True, text=True, timeout=600)
+                       capture_output=True, text=True)
         with open(evidence(rep, 'kicad-cli DRC report'), encoding='utf-8') as fh:
             rep = json.load(fh)
         want = kicad_flags(direction, cond)

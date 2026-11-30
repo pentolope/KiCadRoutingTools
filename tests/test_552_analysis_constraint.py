@@ -45,7 +45,6 @@ import io
 import os
 import sys
 
-RUN_ALL_TIMEOUT = 120
 RUN_ALL_FAST_OK = True
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

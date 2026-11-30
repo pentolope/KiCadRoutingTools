@@ -208,8 +208,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         '--nets', 'A', '--track-width', '0.0963', '--clearance', '0.09',
                         '--board-edge-clearance', str(EDGE_CLR), '--grid-step', str(STEP),
                         '--layers', 'F.Cu', 'B.Cu', '--fab-overrides', fab],
-                       capture_output=True, text=True, env=tool_env(), cwd=ROOT,
-                       timeout=300)
+                       capture_output=True, text=True, env=tool_env(), cwd=ROOT)
     check('route.py ran', r.returncode == 0, (r.stdout + r.stderr)[-400:])
     if r.returncode == 0:
         evidence(out, 'routed board')

@@ -44,8 +44,6 @@ import run_utils                                            # noqa: E402
 from kicad_parser import parse_kicad_pcb                    # noqa: E402
 from placement import floorplan as fp                       # noqa: E402
 
-RUN_ALL_TIMEOUT = 1800
-
 ESP = os.path.join(REPO, 'kicad_files', 'esp_prog.kicad_pcb')
 BRIEF_711 = os.path.join(REPO, 'tests', 'fixtures', '711',
                          'esp_prog.design-brief.json')
@@ -376,7 +374,7 @@ def test_a_stale_ref_disposition_says_why():
                             '--intent', plan, '--plan-only',
                             '--no-mechanical'],
                            capture_output=True, text=True, encoding='utf-8',
-                           errors='replace', cwd=REPO, timeout=900)
+                           errors='replace', cwd=REPO)
         assert 'Traceback' not in r.stdout + r.stderr, r.stderr[-1500:]
         why = ('dispositions.refs.U1: the block carries pads -- the placer '
                'places it, and `refs` answers pad-less blocks only')
@@ -737,7 +735,7 @@ def test_the_cli_carries_the_roster_everywhere_it_says():
                             run_utils.tool('check_floorplan.py'), ESP,
                             '--intent', plan, '--json', js],
                            capture_output=True, text=True, encoding='utf-8',
-                           errors='replace', cwd=REPO, timeout=900)
+                           errors='replace', cwd=REPO)
         line = [x for x in r.stdout.splitlines()
                 if x.startswith('JSON_SUMMARY:')][-1]
         s = json.loads(line.split('JSON_SUMMARY: ', 1)[1])

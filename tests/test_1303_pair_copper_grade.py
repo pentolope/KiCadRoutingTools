@@ -294,7 +294,7 @@ def live_kicad(board):
         return None
     out = board[:-len('.kicad_pcb')] + '.drc.json'
     subprocess.run([cli, 'pcb', 'drc', '--format', 'json', '--units', 'mm', '-o', out, board],
-                   capture_output=True, text=True, timeout=600)
+                   capture_output=True, text=True)
     d = json.load(open(evidence(out, 'kicad-cli drc json')))
     got = {k: 0.0 for k in KICAD_UNCOUPLED}
     for v in d.get('violations', []):

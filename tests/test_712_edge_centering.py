@@ -76,8 +76,6 @@ for _d in ('py_placer', 'py_router', 'py_tools'):
 from kicad_parser import parse_kicad_pcb            # noqa: E402
 from placement import floorplan as fp               # noqa: E402
 
-RUN_ALL_TIMEOUT = 900
-
 KF = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                   'kicad_files')
 

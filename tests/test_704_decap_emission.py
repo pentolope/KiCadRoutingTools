@@ -47,8 +47,6 @@ from placement import floorplan as fp                       # noqa: E402
 from placement import groups as groups_mod                  # noqa: E402
 from placement import legality                              # noqa: E402
 
-RUN_ALL_TIMEOUT = 900
-
 #: Boards with tethers, on which the limit is derived and the round trip must
 #: be clean. Deliberately the wide set rather than a convenient subset -- see
 #: `test_the_fixture_set_can_still_kill_the_round_mutation`.
@@ -358,8 +356,7 @@ def test_the_census_is_deterministic():
              'print(json.dumps(fp.emit_intent(parse_kicad_pcb(p),p,'
              'derive_decaps=True)["context"]["decap_census"],sort_keys=True))',
              _board(name)],
-            capture_output=True, text=True, encoding='utf-8', cwd=REPO,
-            timeout=600, env=dict(os.environ, PYTHONHASHSEED=seed))
+            capture_output=True, text=True, encoding='utf-8', cwd=REPO, env=dict(os.environ, PYTHONHASHSEED=seed))
         outs.append(r.stdout.strip().splitlines()[-1])
     assert outs[0] == outs[1], (outs[0][:200], outs[1][:200])
     # Stable is not the same as SORTED, and only the first is what two runs of

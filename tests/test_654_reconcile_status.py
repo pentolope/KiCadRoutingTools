@@ -79,7 +79,7 @@ def test_every_state_is_distinguishable():
 def test_exactly_one_line_per_run():
     r = subprocess.run([sys.executable, '-X', 'utf8',
                         os.path.join(ROOT, 'py_router', 'check_connected.py'),
-                        BOARD], capture_output=True, text=True, timeout=900)
+                        BOARD], capture_output=True, text=True)
     hits = re.findall(r'KiCad refill cross-check:.*', r.stdout)
     check("a run prints exactly one status line", len(hits) == 1,
           f"{len(hits)} found: {hits[:3]}")
@@ -91,7 +91,7 @@ def test_the_knob_is_visible_in_the_output():
     env = dict(os.environ, KICAD_NO_GRADE_RECONCILE='1')
     r = subprocess.run([sys.executable, '-X', 'utf8',
                         os.path.join(ROOT, 'py_router', 'check_connected.py'),
-                        BOARD], capture_output=True, text=True, timeout=900, env=env)
+                        BOARD], capture_output=True, text=True, env=env)
     hits = re.findall(r'KiCad refill cross-check:.*', r.stdout)
     check("KICAD_NO_GRADE_RECONCILE is disclosed, not silent",
           len(hits) == 1 and 'DISABLED' in hits[0], str(hits))

@@ -44,7 +44,6 @@ import run_utils  # noqa: E402
 from placement import heights  # noqa: E402
 from test_1603_body_in_board import FIXTURE, T, box, low, quiet, synthetic  # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 SKILL = os.path.join(REPO, '.claude', 'skills', 'plan-pcb-placement', 'SKILL.md')
 BAND = {'min': 11.83, 'max': 12.43}
 RULE = ('(version 1)\n(rule "edge_launch"\n  (condition "A.Type == \'Pad\' && '

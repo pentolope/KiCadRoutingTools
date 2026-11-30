@@ -38,7 +38,6 @@ from kicad_parser import parse_kicad_pcb  # noqa: E402
 from check_drc import _via_in_paste_pass  # noqa: E402
 from run_utils import corpus_boards  # noqa: E402
 
-RUN_ALL_TIMEOUT = 900
 FAILS = []
 
 #: board basename -> via-in-paste VIOLATIONS (KiCad 10 files; the PR's table)

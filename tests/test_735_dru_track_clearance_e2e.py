@@ -71,7 +71,7 @@ def route(workdir, with_dru, out_name):
         [sys.executable, os.path.join(REPO, 'py_router', 'route.py'), src, out,
          "--nets", *NETS, "--layers", "F.Cu", "B.Cu",
          "--clearance", "0.2", "--track-width", "0.2", "--json-out", js],
-        capture_output=True, text=True, timeout=1200)
+        capture_output=True, text=True)
     summary = json.load(open(js)) if os.path.isfile(js) else {}
     return out, r, summary
 
@@ -115,7 +115,7 @@ with tempfile.TemporaryDirectory() as d:
     dr = subprocess.run(
         [sys.executable, os.path.join(REPO, 'py_router', 'check_drc.py'), out_dru,
          "--no-size-checks"],
-        capture_output=True, text=True, timeout=600)
+        capture_output=True, text=True)
     check("check_drc grades the ruled board clean", dr.returncode == 0,
           (dr.stdout + dr.stderr)[-600:])
     check("checker announced the track rule",

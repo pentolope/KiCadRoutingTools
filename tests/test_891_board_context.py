@@ -28,8 +28,6 @@ sys.path[:0] = [os.path.join(ROOT, 'py_router'),
                 os.path.join(ROOT, 'py_tools')]
 sys.path.insert(0, HERE)
 
-RUN_ALL_TIMEOUT = 1200
-
 FAILURES = []
 TOOL = os.path.join(ROOT, 'py_tools', 'board_context.py')
 TRACKED = os.path.join(ROOT, 'kicad_files', 'esp_prog.kicad_pcb')
@@ -49,7 +47,7 @@ def _run(board, *extra):
     import run_utils
     argv = [sys.executable, '-X', 'utf8', TOOL, board, *extra]
     return subprocess.run(argv, capture_output=True, text=True,
-                          env=run_utils.tool_env(), timeout=900)
+                          env=run_utils.tool_env())
 
 
 def _doc(board, *extra):

@@ -264,8 +264,7 @@ def test_board_context(d):
     import run_utils
     board = os.path.join(d, 'proj.kicad_pcb')
     r = subprocess.run([sys.executable, '-X', 'utf8', TOOL, board, '--json'],
-                       capture_output=True, text=True, env=run_utils.tool_env(),
-                       timeout=600)
+                       capture_output=True, text=True, env=run_utils.tool_env())
     check('board_context --json exits 0', r.returncode == 0, r.stderr[-500:])
     try:
         doc = json.loads(r.stdout)
@@ -284,8 +283,7 @@ def test_board_context(d):
           and by['BX9']['schematic'] is None,
           (by['BU2'].get('schematic'), by['BX9'].get('schematic')))
     r = subprocess.run([sys.executable, '-X', 'utf8', TOOL, board, '--md'],
-                       capture_output=True, text=True, env=run_utils.tool_env(),
-                       timeout=600)
+                       capture_output=True, text=True, env=run_utils.tool_env())
     md = r.stdout
     check('--md prints the section before the pin-order one',
           0 <= md.find('## Schematic') < md.find('## Pin-order agreement'),
@@ -296,7 +294,7 @@ def test_board_context(d):
           md[:3000])
     r = subprocess.run([sys.executable, '-X', 'utf8', TOOL, board, '--json',
                         '--no-schematic'], capture_output=True, text=True,
-                       env=run_utils.tool_env(), timeout=600)
+                       env=run_utils.tool_env())
     doc = json.loads(r.stdout)
     check('--no-schematic reads none, and says so',
           doc['schematic'] == {'found': False,

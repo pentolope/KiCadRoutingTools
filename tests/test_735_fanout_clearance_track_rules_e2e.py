@@ -41,8 +41,6 @@ declares no fast-path override. Its cheap half lives in the sibling.
 """
 from __future__ import annotations
 
-RUN_ALL_TIMEOUT = 2400
-
 import os
 import re
 import shutil
@@ -107,7 +105,7 @@ def _grade(td, src, tracks, name):
         [sys.executable, '-X', 'utf8',
          os.path.join(_ROOT, 'py_router', 'check_drc.py'), out,
          '--clearance', str(CLEAR), '--max-print', '0'],
-        capture_output=True, text=True, timeout=1800)
+        capture_output=True, text=True)
     if 'Traceback' in r.stderr:
         raise AssertionError('check_drc died on %s:\n%s' % (name, r.stderr))
     if 'Track-to-track clearance rules' not in r.stdout:

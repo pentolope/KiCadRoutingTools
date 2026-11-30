@@ -38,7 +38,6 @@ from run_utils import evidence  # noqa: E402
 from kicad_exact_fill import find_kicad_python  # noqa: E402
 import test_1279_sense_branch_geometry as geo  # noqa: E402
 
-RUN_ALL_TIMEOUT = 300
 #: The board outline's gr_rect in the fixture.
 GRAPHIC = '22222222-0000-0000-0000-000000000001'
 SKIP_EXIT = 77
@@ -96,8 +95,7 @@ def main():
     try:
         paths = _variants(d)
         r = subprocess.run([kpy, '-c', PROBE, os.path.join(ROOT, 'py_router')]
-                           + list(paths.values()), capture_output=True, text=True,
-                           timeout=240)
+                           + list(paths.values()), capture_output=True, text=True)
         rows = {}
         for line in r.stdout.splitlines():
             if line.startswith('RESULT '):

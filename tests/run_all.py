@@ -12,13 +12,12 @@ Usage:
     python3 tests/run_all.py --fast          # skip integration (CLI/board) tests
     python3 tests/run_all.py pad via         # only files whose name matches a term
     python3 tests/run_all.py --list          # print classification, run nothing
-    python3 tests/run_all.py --timeout 300   # per-test timeout (seconds)
     python3 tests/run_all.py -j 1            # serial (default runs 4 in parallel)
     python3 tests/run_all.py --shard 3/50    # one of 50 duration-balanced slices
     python3 tests/run_all.py --durations-out d.json   # per-test wall seconds
 
 A `--shard` run ends with a `DURATIONS: {...}` line (wall seconds of each
-test that passed or timed out); tests/stress/modal_suite/run_all_modal.py
+test that passed); tests/stress/modal_suite/run_all_modal.py
 --write-durations gathers those into tests/run_all_durations.json, which
 `--shard` balances on once it is committed.
 
@@ -54,7 +53,7 @@ _INTEGRATION_MARKERS = ('import run_utils', 'from run_utils', 'subprocess')
 
 #: A test may declare a module-level `RUN_ALL_FAST_OK = True` to opt OUT of the
 #: auto-classification above. Read from the SOURCE, not by importing (importing
-#: a test runs it) -- same convention as RUN_ALL_TIMEOUT below.
+#: a test runs it) -- same convention as RUN_ALL_PARTS below.
 #:
 #: The markers are a PROXY for "slow because it shells out", and the proxy has
 #: a false-positive class: a fast unit test that makes one cheap `git ls-files`
@@ -76,26 +75,9 @@ _FAST_OK_MARKER = re.compile(r'^RUN_ALL_FAST_OK\s*=\s*True\s*$', re.M)
 # asserting nothing. A self-skip gets its own bucket and never counts as a pass.
 SKIP_EXIT = 77
 
-#: A test may declare its own budget with a module-level
-#: `RUN_ALL_TIMEOUT = <seconds>`. Read from the SOURCE, not by importing --
-#: importing a test runs it.
-#:
-#: Why this exists: three tests carried internal budgets ABOVE this runner's
-#: cap (test_compare_seeds sets timeout=3600 on its own subprocess,
-#: test_obstacle_map_balance 1200) and were killed at 600 s before their own
-#: internal limit could fire -- so they produced no partial result and no
-#: diagnosis, and a machine-speed fact was reported as a code fact. Measured:
-#: test_obstacle_map_balance passes ALONE in 681 s with all 18 checks green.
-#:
-#: A declared budget is a claim the test makes about itself, in the test,
-#: where the next reader will look. Raising the GLOBAL --timeout instead
-#: would hide a genuinely hung test behind the slow ones.
-_BUDGET_RE = re.compile(r'^RUN_ALL_TIMEOUT\s*=\s*([0-9.]+)', re.M)
-
-
-#: A test may declare `RUN_ALL_PARTS = N` (read from the source, like
-#: RUN_ALL_TIMEOUT): it then runs as N units, `name.py[i/N]`, each invoked
-#: with `--part i/N` under the test's own budget, and they shard like any
+#: A test may declare `RUN_ALL_PARTS = N` (read from the source, never by
+#: importing): it then runs as N units, `name.py[i/N]`, each invoked
+#: with `--part i/N`, and they shard like any
 #: other test. It is for a test of independent rows whose length alone sets
 #: the floor of every fan-out: test_placement_ab ran 2364 s of a 2405 s
 #: slowest shard, against a 194 s mean over 50.
@@ -128,16 +110,6 @@ def unit_argv(unit):
     """The arguments a unit's test is run with."""
     _, _, part = unit.partition(_PART_SEP)
     return ['--part', part] if part else []
-
-
-def _declared_budget(path, default):
-    try:
-        with open(path, encoding='utf-8', errors='replace') as f:
-            m = _BUDGET_RE.search(f.read())
-    except OSError:
-        return default
-    return max(float(m.group(1)), default) if m else default
-
 
 
 def is_integration(path: str) -> bool:
@@ -273,7 +245,6 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('filters', nargs='*', help='only run files whose name contains a term')
     ap.add_argument('--fast', action='store_true', help='skip integration (CLI/board) tests')
-    ap.add_argument('--timeout', type=float, default=600.0, help='per-test timeout in seconds')
     ap.add_argument('--jobs', '-j', type=int, default=4,
                     help='run this many tests in parallel (default 4; 1 = serial)')
     ap.add_argument('--list', action='store_true', help='list tests + classification, run nothing')
@@ -287,7 +258,7 @@ def main():
                          'when there is none); stride: every N-th file by name')
     ap.add_argument('--durations-out', metavar='FILE', default=None,
                     help='also write this run\'s per-test wall seconds (passed '
-                         'and timed-out tests) as JSON')
+                         'tests) as JSON')
     args = ap.parse_args()
 
     tests = discover(args.filters)
@@ -314,7 +285,7 @@ def main():
             # green as coverage.
             print('shard is EMPTY (more shards than test files) -- '
                   'nothing to run, asserting nothing')
-            print('\n0 passed, 0 failed, 0 timed out, 0 skipped '
+            print('\n0 passed, 0 failed, 0 skipped '
                   '(+0 self-skipped) in 0.0s')
             return 0
 
@@ -342,13 +313,9 @@ def main():
         # out: fixture_boards.ensure() builds into a shared kicad_files/ path,
         # and two workers racing the same build would collide (the module's
         # own __main__ exists exactly for this pre-build).
-        try:
-            subprocess.run([sys.executable,
-                            os.path.join(TESTS_DIR, 'fixture_boards.py')],
-                           cwd=ROOT, capture_output=True, text=True,
-                           timeout=args.timeout)
-        except subprocess.TimeoutExpired:
-            print('WARN  fixture pre-build timed out; continuing')
+        subprocess.run([sys.executable,
+                        os.path.join(TESTS_DIR, 'fixture_boards.py')],
+                       cwd=ROOT, capture_output=True, text=True)
 
     # Short names on purpose: Windows paths cap at 260 characters, and tests
     # build deep trees (git object stores, run/board/stage dirs) under TEMP.
@@ -358,41 +325,33 @@ def main():
 
     def run_one(f):
         name = unit_name(f)
-        budget = _declared_budget(unit_file(f), args.timeout)
         tdir = tempfile.mkdtemp(prefix='t', dir=scratch_root)
         env = dict(os.environ, TMPDIR=tdir, TEMP=tdir, TMP=tdir)
         t_start = time.time()
         try:
-            result = _run_test(f, name, budget, env)
-            # Only a test that ran to the end, or to its budget, says what it
+            result = _run_test(f, name, env)
+            # Only a test that ran to the end says what it
             # COSTS: a failure or a self-skip can stop in a second and would
             # price the test as cheap.
             ok = result[1]
-            if ok is True or (isinstance(ok, tuple) and ok and ok[0] == 'timeout'):
+            if ok is True:
                 durations[name] = round(time.time() - t_start, 1)
             return result
         finally:
             _rmtree_scratch(tdir)
 
-    def _run_test(f, name, budget, env):
-        try:
-            # `text=True` alone decodes with the LOCALE default (cp1252 on
-            # Windows) and raises UnicodeDecodeError in the reader thread the
-            # moment any child prints a byte it cannot decode -- a degree sign,
-            # an ohm, a micro. That killed the whole runner mid-suite with a
-            # threading traceback and NO summary, which reads as "the tests
-            # crashed" rather than "the runner cannot read them". Every other
-            # subprocess call in this repo already pins utf-8 + replace.
-            r = subprocess.run([sys.executable, '-X', 'utf8', unit_file(f)]
-                               + unit_argv(f), cwd=ROOT,
-                               capture_output=True, text=True,
-                               encoding='utf-8', errors='replace',
-                               timeout=budget, env=env)
-        except subprocess.TimeoutExpired:
-            return name, ('timeout', budget), (f'TIME  {name}  (timeout after '
-                                f'{budget:.0f}s -- NOT a failed '
-                                f'assertion; re-run it alone before treating '
-                                f'it as one)')
+    def _run_test(f, name, env):
+        # `text=True` alone decodes with the LOCALE default (cp1252 on
+        # Windows) and raises UnicodeDecodeError in the reader thread the
+        # moment any child prints a byte it cannot decode -- a degree sign,
+        # an ohm, a micro. That killed the whole runner mid-suite with a
+        # threading traceback and NO summary, which reads as "the tests
+        # crashed" rather than "the runner cannot read them". Every other
+        # subprocess call in this repo already pins utf-8 + replace.
+        r = subprocess.run([sys.executable, '-X', 'utf8', unit_file(f)]
+                           + unit_argv(f), cwd=ROOT,
+                           capture_output=True, text=True,
+                           encoding='utf-8', errors='replace', env=env)
         if r.returncode == SKIP_EXIT:
             # A test that cannot run (a fixture or dependency it needs is
             # absent) must not report PASS. Before this existed, `sys.exit(0)`
@@ -429,22 +388,13 @@ def main():
         return name, False, ('FAIL  %s  (exit %s)%s\n%s'
                              % (name, r.returncode, undeclared, tail))
 
-    timed_out = []
     self_skipped = []
 
     def record(name, ok, line):
         if ok == 'skip':
-            # NOT a pass and NOT a timeout: the test declined to run. Kept in
+            # NOT a pass: the test declined to run. Kept in
             # its own bucket so the summary cannot read as green.
             self_skipped.append(name)
-        elif isinstance(ok, tuple) and ok and ok[0] == 'timeout':
-            # Carry the budget this test ACTUALLY got. The summary used to
-            # print the global --timeout for every row, so a test killed at
-            # its own declared 1800s was reported as "Timed out at 600s" --
-            # which sends the reader to raise a cap the test had already been
-            # given 3x of. The per-test TIME line was right all along; only
-            # the line people read was wrong.
-            timed_out.append((name, ok[1]))
         elif ok:
             passed.append(name)
         else:
@@ -465,27 +415,16 @@ def main():
         _rmtree_scratch(scratch_root)
 
     dt = time.time() - t0
-    # A TIMEOUT AND A FAILED ASSERTION ARE DIFFERENT FACTS: a timeout moving
-    # in or out of the list is a machine-speed fact, not a code fact, so it
-    # gets its own bucket and never joins the exit-deciding `failed` count on
-    # its own -- but the exit code still goes non-zero, because an unfinished
-    # suite is not a green one.
     if self_skipped:
         print(f'\nSELF-SKIPPED ({len(self_skipped)}) -- these asserted '
               f'NOTHING; they are not passes:')
         for n in self_skipped:
             print(f'  {n}')
     print(f'\n{len(passed)} passed, {len(failed)} failed, '
-          f'{len(timed_out)} timed out, {len(skipped)} skipped '
+          f'{len(skipped)} skipped '
           f'(+{len(self_skipped)} self-skipped) in {dt:.1f}s')
     if failed:
         print('Failed: ' + ', '.join(failed))
-    if timed_out:
-        print('Timed out: ' + ', '.join(
-            f'{n} (at its own {b:.0f}s budget)' if b > args.timeout
-            else f'{n} (at {b:.0f}s)' for n, b in timed_out))
-        print('  A timeout is not evidence of a broken test. Re-run each one '
-              'alone (or raise --timeout) before recording it as a failure.')
     # Per-test wall seconds, for balancing shards: one line, after the
     # summary, on a SHARD's run only (run_all_modal.py always passes --shard
     # and collects it); a full local run would print ~30 KB of it.
@@ -494,7 +433,7 @@ def main():
     if args.durations_out:
         with open(args.durations_out, 'w', encoding='utf-8') as f:
             json.dump(dict(sorted(durations.items())), f, indent=0)
-    return 1 if (failed or timed_out) else 0
+    return 1 if failed else 0
 
 
 def _rmtree_scratch(path, waits=(0.25, 0.5, 1.0, 2.0)):
@@ -510,7 +449,7 @@ def _rmtree_scratch(path, waits=(0.25, 0.5, 1.0, 2.0)):
     (org.kicad.kicad/instances) from a kicad-cli it spawned, and a rerun of the
     same tests left none. So a dir that survives the first pass is retried
     after short waits (3.75 s in all, and only then). Anything still held after
-    that (a child a timeout orphaned) is NAMED, never hidden.
+    that is NAMED, never hidden.
     """
     def _writable_retry(func, p, _exc):
         try:

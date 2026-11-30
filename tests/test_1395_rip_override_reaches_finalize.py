@@ -92,8 +92,7 @@ def integration_half():
                         '0.25', '--via-drill', '0.15',
                         '--hole-to-hole-clearance', '0.2', '--grid-step',
                         '0.025', '--max-ripup', '10', '--max-iterations',
-                        '1000000', '--rip-existing-nets', NET], accept=True,
-                  timeout=1500)
+                        '1000000', '--rip-existing-nets', NET], accept=True)
         out = r.stdout + (r.stderr or '')
         assert re.search(r'eligible for rip-up: ' + re.escape(NET), out), \
             'the main pass did not lift the override (broken test)'

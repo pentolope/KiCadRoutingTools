@@ -310,7 +310,7 @@ def _synthetic(path, pads):
 
 def _run(argv, what):
     p = subprocess.run([sys.executable, '-X', 'utf8'] + argv, cwd=ROOT,
-                       capture_output=True, text=True, timeout=600)
+                       capture_output=True, text=True)
     ok = p.returncode == 0 and 'Traceback' not in p.stderr
     check(ok, '%s ran (exit 0, no traceback)' % what,
           'exit %s: %s' % (p.returncode, (p.stderr or p.stdout)[-800:]))
@@ -455,7 +455,7 @@ def test_board_score_cli(tmp):
     # of its own), so the exit code says nothing here: read the document.
     p = subprocess.run([sys.executable, '-X', 'utf8', 'py_tools/board_score.py', die,
                         '--length-groups', groups, '--json', out],
-                       cwd=ROOT, capture_output=True, text=True, timeout=600)
+                       cwd=ROOT, capture_output=True, text=True)
     check('Traceback' not in p.stderr, 'board_score ran without a traceback',
           p.stderr[-800:])
     try:

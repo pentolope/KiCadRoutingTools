@@ -37,8 +37,6 @@ for _sub in ('py_router', 'py_tools', 'py_placer'):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-RUN_ALL_TIMEOUT = 600
-
 _TMP = tempfile.TemporaryDirectory(prefix='t1128_')
 
 #: courtyard [-0.5, 0.5]^2 around the anchor, so a pad at local x = 3 is

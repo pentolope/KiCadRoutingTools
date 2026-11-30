@@ -61,7 +61,7 @@ def _inject(src, dst, x0, x1, y, nets):
 def _summary(cli, board, part, out):
     r = subprocess.run([sys.executable, tool(cli), board, '--component', part,
                         '--output', out], capture_output=True, text=True,
-                       cwd=ROOT, timeout=600)
+                       cwd=ROOT)
     rows = [json.loads(l.split('JSON_SUMMARY: ', 1)[1])
             for l in r.stdout.splitlines() if l.startswith('JSON_SUMMARY: ')]
     if r.returncode != 0 or not rows:

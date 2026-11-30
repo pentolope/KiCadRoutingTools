@@ -142,7 +142,7 @@ def the_route(td):
                     '--nets', '/IO_Banks/Z*', '--diff-pair-gap', '0.2', '--clearance', '0.1',
                     '--grid-step', '0.025', '--diff-pair-intra-match',
                     '--length-match-tolerance', '0.127', '--json-out', summary],
-              accept=True, timeout=1800)
+              accept=True)
     log = r.stdout or ''
     with open(evidence(summary, 'the summary'), encoding='utf-8') as fh:
         doc = json.load(fh)

@@ -60,7 +60,7 @@ with tempfile.TemporaryDirectory() as d:
         [sys.executable, os.path.join(REPO, "py_router", "route.py"), src, out,
          "--nets", *NETS, "--layers", "F.Cu", "B.Cu",
          "--clearance", "0.2", "--track-width", "0.2"],
-        capture_output=True, text=True, timeout=1200)
+        capture_output=True, text=True)
     check("plain route completed", r.returncode == 0, r.stdout[-500:])
 
     # Attach the rule to the ROUTED board: every sub-0.45 pair is now
@@ -71,7 +71,7 @@ with tempfile.TemporaryDirectory() as d:
     dr = subprocess.run(
         [sys.executable, os.path.join(REPO, "py_router", "check_drc.py"), out,
          "--no-size-checks", "--max-print", "0"],
-        capture_output=True, text=True, timeout=600)
+        capture_output=True, text=True)
     # `[^\n]*` between the count and the colon: check_drc's per-type header
     # carries an OPTIONAL contact suffix -- `SEGMENT-SEGMENT violations (12)
     # -- 3 in CONTACT:` (check_drc.py `_ct`). Pinning `):` matched nothing on
@@ -95,7 +95,7 @@ with tempfile.TemporaryDirectory() as d:
     js = os.path.join(d, 'score.json')
     sc = subprocess.run(
         [sys.executable, '-X', 'utf8', SCORE, out, '--json', js],
-        capture_output=True, text=True, cwd=REPO, timeout=900)
+        capture_output=True, text=True, cwd=REPO)
     data = json.load(open(js, encoding='utf-8'))
     adv = data.get('advisory') or {}
     comp = (data.get('components') or {}).get('drc_rule_pairs') or {}

@@ -35,7 +35,6 @@ REPO = os.path.dirname(TESTS)
 sys.path.insert(0, os.path.join(REPO, 'py_router'))
 sys.path.insert(0, os.path.join(REPO, 'py_placer'))
 
-RUN_ALL_TIMEOUT = 300
 failures = []
 NETS = ('GND', 'DIN', 'DOUT', 'VDD')
 WIN = (20.0, 15.0, 1.7, 1.6)       # window centre and half sizes

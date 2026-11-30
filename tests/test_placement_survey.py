@@ -72,7 +72,7 @@ def test_connector_exclusions():
 
 def test_board_and_report_cli():
     r = subprocess.run([sys.executable, '-X', 'utf8', TOOL, 'board', BOARD],
-                       capture_output=True, text=True, timeout=300)
+                       capture_output=True, text=True)
     lines = r.stdout.strip().splitlines()
     ok("board mode prints a JSON row", r.returncode == 0 and lines,
        f"rc={r.returncode} stderr={r.stderr[-300:]}")
@@ -99,7 +99,7 @@ def test_board_and_report_cli():
         with open(rows, 'w') as f:
             f.write(lines[-1] + '\n')
         rp = subprocess.run([sys.executable, '-X', 'utf8', TOOL, 'report', rows],
-                            capture_output=True, text=True, timeout=120)
+                            capture_output=True, text=True)
         ok("report mode rolls a row up", rp.returncode == 0 and
            'POWER CONDITIONERS: 1 on 1 boards' in rp.stdout,
            f"rc={rp.returncode} {rp.stdout[:200]} {rp.stderr[-300:]}")
@@ -124,7 +124,7 @@ def test_cited_commands_run():
             argv = [sys.executable, os.path.join(ROOT, argv[1])] + argv[2:]
             if argv[2] == 'run':
                 argv += ['--stress-dir', td]
-            r = subprocess.run(argv, cwd=td, capture_output=True, text=True, timeout=300)
+            r = subprocess.run(argv, cwd=td, capture_output=True, text=True)
             ok(f"`{argv[2]}` as cited exits 0", r.returncode == 0,
                f"rc={r.returncode} {r.stderr[-300:]}")
         ok("the cited pair rolls the one board up",

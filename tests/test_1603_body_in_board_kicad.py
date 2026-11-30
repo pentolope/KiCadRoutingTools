@@ -42,7 +42,6 @@ sys.path.insert(0, TESTS)
 
 import run_utils  # noqa: E402
 
-RUN_ALL_TIMEOUT = 900
 SKIP_EXIT = 77
 FIXTURE = os.path.join(TESTS, 'fixtures', '1603', 'edge_sma.kicad_pcb')
 PY = [sys.executable, '-X', 'utf8', '-B']

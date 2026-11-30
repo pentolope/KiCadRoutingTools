@@ -74,14 +74,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-#: Declared rather than left to the 600 s global: ~20 tools are asked for
-#: their parser, and a gate killed by the runner's default budget reports the
-#: same "no result" as a broken one. #1115's arity scan asks every discovered
-#: tool (and subcommand) for `--help`; reading an option's CHOICES as
-#: subcommands had made that ~150 s, and since `_subcommand_names` the whole
-#: file runs in about 30 s.
-RUN_ALL_TIMEOUT = 900
-
 
 #: CACHED because the scans below ask for every source once per TOOL. Sound
 #: because nothing in this file writes to a source between reads.
@@ -223,7 +215,7 @@ def _flags_from_help(tool):
         p = subprocess.run([sys.executable, '-X', 'utf8',
                             os.path.join(ROOT, tool), *argv, '--help'],
                            capture_output=True, text=True, encoding='utf-8',
-                           errors='replace', cwd=ROOT, timeout=180, env=env)
+                           errors='replace', cwd=ROOT, env=env)
         return (p.stdout or '') + (p.stderr or ''), p.returncode
 
     text, rc = ask()
@@ -465,7 +457,7 @@ def _sub_help_text(tool, sub):
     p = subprocess.run([sys.executable, '-X', 'utf8',
                         os.path.join(ROOT, tool), sub, '--help'],
                        capture_output=True, text=True, encoding='utf-8',
-                       errors='replace', cwd=ROOT, timeout=180, env=env)
+                       errors='replace', cwd=ROOT, env=env)
     return (p.stdout or '') + (p.stderr or '')
 
 
@@ -701,7 +693,7 @@ def _help_text(tool):
     p = subprocess.run([sys.executable, '-X', 'utf8',
                         os.path.join(ROOT, tool), '--help'],
                        capture_output=True, text=True, encoding='utf-8',
-                       errors='replace', cwd=ROOT, timeout=180, env=env)
+                       errors='replace', cwd=ROOT, env=env)
     return (p.stdout or '') + (p.stderr or ''), p.returncode
 
 

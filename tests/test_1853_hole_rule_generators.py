@@ -128,7 +128,7 @@ def tap(td):
     r = check(PY + [os.path.join(REPO, 'py_router', 'route.py'), board, out, '--nets', 'SIG',
                     '--grid-step', '0.01', '--escalation', 'off', '--via-size', '0.6',
                     '--via-drill', '0.3', '--clearance', '0.0889', '--track-width', '0.1'],
-              accept=True, timeout=900)
+              accept=True)
     log = (r.stdout or '') + (r.stderr or '')
     ok('tap of P1.1 refused:' in log and "hole_clearance 0.254mm (rule 'holes')" in log,
        "the tap of P1.1 is refused by the rule, by name")

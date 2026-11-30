@@ -137,7 +137,7 @@ def _route(board, nets, *extra, tool="route.py"):
     r = subprocess.run([sys.executable, "-X", "utf8", f"py_router/{tool}", board, out]
                        + geom + ["--nets"] + nets + list(extra),
                        cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
-                       errors="replace", env=ENV, timeout=900)
+                       errors="replace", env=ENV)
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
     return out, r.stdout
 
@@ -207,7 +207,7 @@ def _kicad_items_not_allowed(board, dru):
         f.write(dru)
     out = board + ".drc.json"
     subprocess.run([cli, "pcb", "drc", "--format", "json", "--severity-all",
-                    "--output", out, board], capture_output=True, timeout=600)
+                    "--output", out, board], capture_output=True)
     with open(out, encoding="utf-8") as f:
         return sum(v["type"] == "items_not_allowed" for v in json.load(f)["violations"])
 
@@ -639,7 +639,7 @@ def test_plane_repair_copper_stays_out():
                         _split_pour(39, "split"), out, "--nets", "GND",
                         "--escalation", "off"],
                        cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
-                       errors="replace", env=ENV, timeout=900)
+                       errors="replace", env=ENV)
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
     assert _connected(out, ["GND"]) and _gnd_in_sw(out) == [], _gnd_in_sw(out)
     assert "rule 'sw': honoured" in r.stdout, r.stdout[-3000:]
@@ -652,8 +652,7 @@ def test_plane_repair_copper_stays_out():
                         _split_pour(39, "split"), "--output", fin, "--skip-routing",
                         "--nets", "*", "--escalation", "off"],
                        cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
-                       errors="replace", env=dict(ENV, KICAD_FINALIZE_ONLY="1"),
-                       timeout=900)
+                       errors="replace", env=dict(ENV, KICAD_FINALIZE_ONLY="1"))
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
     assert "Plane finalize" in r.stdout, r.stdout[-3000:]
     assert _connected(fin, ["GND"]) and _gnd_in_sw(fin) == [], _gnd_in_sw(fin)
@@ -666,7 +665,7 @@ def test_plane_repair_copper_stays_out():
         raise Skip("the oracle leg needs kicad-cli")
     board = _split_pour(13, "half")
     subprocess.run([cli, "pcb", "drc", "--refill-zones", "--save-board",
-                    "--output", board + ".drc.json", board], capture_output=True, timeout=600)
+                    "--output", board + ".drc.json", board], capture_output=True)
     cfg = GridRouteConfig(track_width=0.3, clearance=0.2, via_size=0.6, via_drill=0.3,
                           layers=["F.Cu", "B.Cu"])
     res = _quiet(oracle_reconnect, board, ["GND"], cfg, track_via_clearance=0.8,

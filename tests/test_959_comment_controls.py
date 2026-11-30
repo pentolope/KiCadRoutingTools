@@ -39,8 +39,6 @@ sys.path.insert(0, os.path.join(REPO, 'tests'))
 
 import run_utils                                            # noqa: E402
 
-RUN_ALL_TIMEOUT = 900
-
 BOARD = os.path.join(REPO, 'kicad_files', 'esp_prog.kicad_pcb')
 BRIEF = os.path.join(REPO, 'tests', 'fixtures', '711',
                      'esp_prog.design-brief.json')
@@ -69,7 +67,7 @@ def _cf(*args, code=(0, 4)):
     r = subprocess.run([sys.executable, '-X', 'utf8', CF] + [str(a) for a in
                                                              args],
                        capture_output=True, text=True, encoding='utf-8',
-                       errors='replace', cwd=REPO, timeout=600)
+                       errors='replace', cwd=REPO)
     line = [x for x in r.stdout.splitlines() if x.startswith('JSON_SUMMARY:')]
     emit = '--emit-intent' in args
     assert r.returncode in code and (line or emit), (

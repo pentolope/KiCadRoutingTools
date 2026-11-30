@@ -50,7 +50,6 @@ from synth import make_pcb, make_seg                                # noqa: E402
 from diff_pair_routing import _neck_pair_partner_grazes             # noqa: E402
 from run_utils import check as run_check, evidence, tool            # noqa: E402
 
-RUN_ALL_TIMEOUT = 300
 P, N = 16, 17
 W, CLR = 0.2, 0.2
 LAYERS = ['F.Cu', 'B.Cu']

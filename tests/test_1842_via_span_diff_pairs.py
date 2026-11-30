@@ -65,7 +65,7 @@ def route(td, tag, *extra, accept=True, **kw):
     summary = os.path.join(td, tag + '.json')
     r = check(PY + [os.path.join(REPO, 'py_router', 'route_diff.py'), board, out,
                     '--nets', '/D*', '--json-out', summary, *extra],
-              accept=accept, timeout=1800, **kw)
+              accept=accept, **kw)
     return out, summary, (r.stdout or '') + (r.stderr or '')
 
 

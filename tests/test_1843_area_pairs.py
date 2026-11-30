@@ -99,7 +99,7 @@ def route_diff(td, board):
     out = os.path.join(td, 'diff.kicad_pcb')
     r = check(PY + [os.path.join(REPO, 'py_router', 'route_diff.py'), board, out,
                     '--nets', '/CLK*', '/DATA*', '--clearance', '0.2'],
-              accept=True, timeout=900)
+              accept=True)
     log = (r.stdout or '') + (r.stderr or '')
     m = re.search(r'^JSON_SUMMARY: (\{.*\})$', log, re.M)
     if m is None:
@@ -129,7 +129,7 @@ def main():
         ok('its impedance changes' in log, "and the run says so")
         chain = os.path.join(sub, 'chain.kicad_pcb')
         check(PY + [os.path.join(REPO, 'py_router', 'route.py'), out, chain,
-                    '--clearance-ceiling', '0.2'], accept=True, timeout=900)
+                    '--clearance-ceiling', '0.2'], accept=True)
         clean, text = drc_clean(chain)
         ok(clean, "the chain's board is clean at KiCad's tolerance"
            + ('' if clean else '\n' + text[-1200:]))

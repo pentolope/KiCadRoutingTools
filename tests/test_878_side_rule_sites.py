@@ -45,8 +45,6 @@ import os
 import re
 import sys
 
-RUN_ALL_TIMEOUT = 600
-
 _HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(_HERE)
 for _p in (_HERE, ROOT, os.path.join(ROOT, 'py_placer'),

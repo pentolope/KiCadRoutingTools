@@ -81,10 +81,10 @@ def chain(td, tag, lane):
     shipped board."""
     s1, s2 = (os.path.join(td, f'{tag}_{n}.kicad_pcb') for n in ('s1', 's2'))
     check(PY + [tool('route_diff.py'), os.path.join(td, 'in.kicad_pcb'), s1] + PAIR
-          + (['--diff-pair-intra-lane'] + lane if lane else []), accept=True, timeout=1800)
+          + (['--diff-pair-intra-lane'] + lane if lane else []), accept=True)
     check(PY + [tool('route.py'), evidence(s1, 'the pair step board'), s2,
                 '--nets', '/DATA+', '/DATA-', '--clearance-ceiling', '0.1'],
-          accept=True, timeout=1800)
+          accept=True)
     return evidence(s2, 'the shipped board')
 
 
@@ -210,7 +210,7 @@ def main():
         print("4. a named lane")
         named = os.path.join(td, 'named.kicad_pcb')
         check(PY + [tool('route_diff.py'), os.path.join(td, 'in.kicad_pcb'), named] + PAIR
-              + ['--diff-pair-intra-lane', '/DATA+=J1.5:IC4.10'], accept=True, timeout=1800)
+              + ['--diff-pair-intra-lane', '/DATA+=J1.5:IC4.10'], accept=True)
         lane = (record(named).get('/DATA+') or {}).get('lane') or {}
         ok(lane == {'p': ['J1.5', 'IC4.10'], 'n': ['J1.4', 'IC4.9']},
            f"the pads named, and the N member's on the same parts: {lane}")
@@ -221,7 +221,7 @@ def main():
                           ('/DATA+', 'expected P_NET=REF.PAD:REF.PAD or auto')):
             check(PY + [tool('route_diff.py'), os.path.join(td, 'in.kicad_pcb'),
                         os.path.join(td, 'bad.kicad_pcb')] + PAIR
-                  + ['--diff-pair-intra-lane', spec], refuse=why, code=2, timeout=900)
+                  + ['--diff-pair-intra-lane', spec], refuse=why, code=2)
             ok(True, f"{spec}: refused, exit 2 ({why})")
 
         print("7. a .kicad_dru skew rule binds the pair at the pair step")
@@ -235,7 +235,7 @@ def main():
         rs1, rjs = (os.path.join(td, n) for n in ('ruled_s1.kicad_pcb', 'ruled.json'))
         r = check(PY + [tool('route_diff.py'), rb, rs1] + PAIR
                   + ['--diff-pair-intra-lane', 'auto', '--json-out', rjs],
-                  accept=True, timeout=1800)
+                  accept=True)
         log = (r.stdout or '') + (r.stderr or '')
         ok("/DATA is matched on total copper, not on its lane: .kicad_dru skew rule "
            "'data skew' binds the pair" in log
@@ -253,7 +253,7 @@ def main():
         um = os.path.join(td, 'unmatched.kicad_pcb')
         r = check(PY + [tool('route_diff.py'), os.path.join(td, 'in.kicad_pcb'), um,
                         '--nets', '/DATA+', '/DATA-', '--force-reroute',
-                        '--diff-pair-intra-lane', 'auto'], accept=True, timeout=1800)
+                        '--diff-pair-intra-lane', 'auto'], accept=True)
         log = (r.stdout or '') + (r.stderr or '')
         ok('Intra-pair lane (#1869): unused for 1 pair(s) this step does not '
            'intra-match (/DATA)' in log

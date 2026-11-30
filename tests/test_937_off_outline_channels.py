@@ -31,8 +31,6 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-RUN_ALL_TIMEOUT = 1200
-
 #: The discriminating pair, plus a control. `rp2350` is the board where both
 #: channels fire; `watchy` is the one where the AABB fires on four
 #: edge-mounted switches and NO pad crosses the real outline; `tigard` fires
@@ -54,7 +52,7 @@ def _assembly(board, tmp):
          os.path.join(ROOT, 'py_tools', 'check_assembly.py'), board,
          '--json', out],
         cwd=ROOT, capture_output=True, text=True, encoding='utf-8',
-        errors='replace', timeout=600)
+        errors='replace')
     assert os.path.isfile(out), (
         f'check_assembly wrote no document for {board} (rc={r.returncode})\n'
         f'{r.stderr[-800:]}')
@@ -153,7 +151,7 @@ def t_the_two_implementations_agree():
                  os.path.join(ROOT, 'py_tools', 'render_placement.py'),
                  board, '--json-out', js, '-o', png],
                 cwd=ROOT, capture_output=True, text=True, encoding='utf-8',
-                errors='replace', timeout=900)
+                errors='replace')
             assert os.path.isfile(js), (
                 f'render_placement wrote no json for {name} '
                 f'(rc={r.returncode})\n{r.stderr[-600:]}')

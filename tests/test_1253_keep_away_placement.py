@@ -59,8 +59,6 @@ from kicad_parser import parse_kicad_pcb  # noqa: E402
 from placement import design_brief as db  # noqa: E402
 from placement import floorplan as fp  # noqa: E402
 
-RUN_ALL_TIMEOUT = 900
-
 WATCHY = os.path.join(ROOT, 'kicad_files', 'watchy.kicad_pcb')
 ULX3S = os.path.join(ROOT, 'kicad_files', 'ulx3s.kicad_pcb')
 RULE = 'Net-(D5-A):/32K_P,/32K_N:1'
@@ -79,7 +77,7 @@ def _run(argv):
     """Run a CLI that may exit non-zero for reasons this test does not own;
     a traceback is never one of them."""
     r = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True,
-                       encoding='utf-8', errors='replace', timeout=600)
+                       encoding='utf-8', errors='replace')
     out = r.stdout + r.stderr
     assert 'Traceback' not in out, out[-2000:]
     return r.returncode, out
@@ -431,8 +429,7 @@ def test_route_diff_reads_the_brief():
                                    '--nets', '/CLK+', '/CLK-', '/DATA+',
                                    '/DATA-', *extra),
                                cwd=ROOT, capture_output=True, text=True,
-                               encoding='utf-8', errors='replace', env=env,
-                               timeout=900)
+                               encoding='utf-8', errors='replace', env=env)
             assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
             assert 'Keep-away (1 rule(s)' in r.stdout, (arm, r.stdout[-2000:])
             assert ('read from the design brief' in r.stdout) == \

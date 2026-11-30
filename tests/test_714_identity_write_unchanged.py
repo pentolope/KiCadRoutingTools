@@ -43,7 +43,6 @@ sys.path.insert(0, os.path.join(REPO, 'py_router'))
 sys.path.insert(0, os.path.join(REPO, 'py_placer'))
 sys.path.insert(0, TESTS)
 
-RUN_ALL_TIMEOUT = 900
 BASELINE = os.path.join(TESTS, 'data', '714_identity_sha256.json')
 
 # The command that produced the baseline, recorded IN the baseline so a reader

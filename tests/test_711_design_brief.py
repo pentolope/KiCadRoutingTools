@@ -75,8 +75,6 @@ from kicad_parser import parse_kicad_pcb             # noqa: E402
 from placement import design_brief as db             # noqa: E402
 from placement import floorplan as fp                # noqa: E402
 
-RUN_ALL_TIMEOUT = 900
-
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KF = os.path.join(REPO, 'kicad_files')
 FIXTURE = os.path.join(REPO, 'tests', 'fixtures', '711',

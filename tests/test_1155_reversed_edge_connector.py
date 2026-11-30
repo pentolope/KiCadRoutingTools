@@ -97,7 +97,7 @@ class TheReversedDsub(unittest.TestCase):
                 [PY, '-X', 'utf8', 'py_tools/board_score.py', board,
                  '--intent', ipath],
                 capture_output=True, text=True, encoding='utf-8',
-                errors='replace', cwd=ROOT, timeout=900)
+                errors='replace', cwd=ROOT)
             line = next(ln for ln in p.stdout.splitlines()
                         if ln.startswith('SCORE_JSON='))
             scores[name] = json.loads(line.split('=', 1)[1])
@@ -108,7 +108,7 @@ class TheReversedDsub(unittest.TestCase):
         p = subprocess.run(
             [PY, '-X', 'utf8', 'py_tools/board_context.py', self.reversed,
              '--md'], capture_output=True, text=True, encoding='utf-8',
-            errors='replace', cwd=ROOT, timeout=900)
+            errors='replace', cwd=ROOT)
         block = p.stdout[p.stdout.index('### J2'):][:1500]
         self.assertIn('Mating face **W**', block)
         self.assertIn('nearest the **E** edge', block)

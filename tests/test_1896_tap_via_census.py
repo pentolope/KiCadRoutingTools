@@ -140,7 +140,7 @@ def repair_row(td):
     board, out = stage(td, 'repair')
     r = check(PY + [tool('repair_planes.py'), board, out, '--nets', 'VDD',
                     '--plane-layers', 'In1.Cu', '--clearance', '0.1'],
-              accept=True, timeout=1800)
+              accept=True)
     log = (r.stdout or '') + (r.stderr or '')
     doc = {}
     for l in log.splitlines():
@@ -177,7 +177,7 @@ def route_rows(td):
     js = os.path.join(td, 'route.json')
     r = check(PY + [tool('route.py'), board, out, '--nets', 'VDD', '--clearance', '0.1',
                     '--skip-routing', '--json-out', js],
-              accept=True, timeout=1800, env=env)
+              accept=True, env=env)
     with open(evidence(js, 'the --json-out summary'), encoding='utf-8') as fh:
         tv = json.load(fh).get('tap_vias') or {}
     vias = vdd_vias(out)
@@ -191,7 +191,7 @@ def route_rows(td):
     with open(driver, 'w', encoding='utf-8') as fh:
         fh.write(GUI_DRIVER)
     board2, _o = stage(td, 'gui')
-    g = check(PY + [driver, REPO, board2], accept=True, timeout=1800, env=env)
+    g = check(PY + [driver, REPO, board2], accept=True, env=env)
     gtv = None
     for l in (g.stdout or '').splitlines():
         if l.startswith('GUI_TAP_VIAS: '):

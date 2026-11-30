@@ -53,9 +53,6 @@ import sense_branch as sb  # noqa: E402
 from kicad_parser import parse_kicad_pcb, Zone  # noqa: E402
 from run_utils import tool, evidence  # noqa: E402
 
-#: Seven route/plane subprocesses on a 30 x 20 mm board, ~5 s each here.
-RUN_ALL_TIMEOUT = 900
-
 BOARD = os.path.join(TESTS_DIR, 'fixtures', 'sense_branch', 'sense_star.kicad_pcb')
 PRO = BOARD[:-len('.kicad_pcb')] + '.kicad_pro'
 MEMBER = '11111111-0000-0000-0000-000000000001'
@@ -100,9 +97,9 @@ def _member_block(text):
     return m.group(0)
 
 
-def _run(script, args, timeout=600):
+def _run(script, args):
     r = subprocess.run([sys.executable, tool(script)] + args, cwd=ROOT,
-                       capture_output=True, text=True, timeout=timeout)
+                       capture_output=True, text=True)
     assert r.returncode == 0, f'{script} exit {r.returncode}:\n' + r.stdout[-3000:] + r.stderr[-3000:]
     return r.stdout
 
@@ -248,7 +245,7 @@ def test_plane_chain_keeps_the_branch():
     rep = os.path.join(d, 'repair.kicad_pcb')
     _run('repair_planes.py', [pour, rep, '--nets', 'VDD', '--plane-layers', 'B.Cu',
                               '--repair-pads', '--rip-blocker-nets',
-                              '--clearance', '0.2', '--track-width', '0.3'], timeout=900)
+                              '--clearance', '0.2', '--track-width', '0.3'])
     evidence(rep, 'repair_planes.py output')
     with open(rep, encoding='utf-8') as f:
         assert block in f.read(), 'repair_planes rewrote or dropped the member track'

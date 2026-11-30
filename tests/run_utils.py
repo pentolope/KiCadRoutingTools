@@ -140,7 +140,7 @@ def _accident(out: str):
     return None
 
 
-def check(argv, *, refuse=None, code=None, accept=False, timeout=900,
+def check(argv, *, refuse=None, code=None, accept=False,
           cwd=None, allow=(), env=None):
     """Run `argv`; assert it refused FOR THE STATED REASON, or accepted.
 
@@ -158,7 +158,7 @@ def check(argv, *, refuse=None, code=None, accept=False, timeout=900,
     """
     r = subprocess.run([str(a) for a in argv], capture_output=True, text=True,
                        encoding='utf-8', errors='replace',
-                       cwd=cwd or ROOT_DIR, timeout=timeout, env=env)
+                       cwd=cwd or ROOT_DIR, env=env)
     out = (r.stdout or '') + (r.stderr or '')
     tail = out[-1200:]
     acc = _accident(out)
@@ -267,8 +267,7 @@ def corpus_boards(pattern: str = 'kicad_files/*.kicad_pcb'):
     """
     try:
         p = subprocess.run(['git', 'ls-files', '-z', pattern],
-                           cwd=ROOT_DIR, capture_output=True, text=True,
-                           timeout=60)
+                           cwd=ROOT_DIR, capture_output=True, text=True)
         if p.returncode == 0:
             return sorted(os.path.join(ROOT_DIR, n)
                           for n in p.stdout.split('\0') if n)

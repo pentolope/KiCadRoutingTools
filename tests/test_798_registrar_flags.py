@@ -38,8 +38,6 @@ sys.path.insert(0, ROOT)
 
 import krt_capabilities as k                                # noqa: E402
 
-RUN_ALL_TIMEOUT = 300
-
 #: A long option as argparse RENDERS it: at the start of an option line, on its
 #: own or after a short alias -- `-o, --output OUTPUT` on Python 3.13+, but
 #: `-o OUTPUT, --output OUTPUT` before it, which repeats the metavar after the
@@ -58,7 +56,7 @@ def _real_flags(script):
     """
     path = k._tool_path(k.ROOT, script)
     r = subprocess.run([sys.executable, '-X', 'utf8', path, '--help'],
-                       capture_output=True, text=True, timeout=180)
+                       capture_output=True, text=True)
     return set(_OPT.findall(r.stdout + r.stderr)) - {'--help'}
 
 

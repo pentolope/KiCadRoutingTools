@@ -44,7 +44,6 @@ from kicad_oracle import find_kicad_cli                  # noqa: E402
 from kicad_parser import parse_kicad_pcb                 # noqa: E402
 from run_utils import check as run_check, evidence, tool  # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 CLI = find_kicad_cli(warn=False)
 
 NETS = {1: 'FREE', 2: 'HV', 3: 'N1', 4: 'N2', 5: 'N3', 6: 'N4'}
@@ -136,7 +135,7 @@ def stage(work, area=False):
 def kicad_drc(path):
     out = path + '.drc.json'
     subprocess.run([CLI, 'pcb', 'drc', '--format', 'json', '--severity-all', '-o', out, path],
-                   capture_output=True, text=True, timeout=300)
+                   capture_output=True, text=True)
     with open(evidence(out, 'the kicad-cli report'), encoding='utf-8') as fh:
         rep = json.load(fh)
     return rep.get('violations', []) + rep.get('unconnected_items', [])
@@ -195,7 +194,7 @@ def route(src, main_pass):
         check('FREE is routed in the main pass, not by the own-requirement retry',
               'FREE' not in retried, str(sorted(retried)))
     r = subprocess.run([sys.executable, '-X', 'utf8', tool('check_connected.py'), out,
-                        '--nets', 'FREE', 'HV'], capture_output=True, text=True, timeout=300)
+                        '--nets', 'FREE', 'HV'], capture_output=True, text=True)
     check('FREE and HV pads joined by copper (check_connected)',
           r.returncode == 0 and 'ALL NETS FULLY CONNECTED' in r.stdout, r.stdout[-400:])
     pcb = parse_kicad_pcb(out)

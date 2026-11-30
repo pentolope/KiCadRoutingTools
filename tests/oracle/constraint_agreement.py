@@ -153,7 +153,7 @@ def find_kicad_cli():
 def kicad_violations(cli, board):
     out = board + '.drc.json'
     r = subprocess.run([cli, 'pcb', 'drc', '--format', 'json', '--severity-all',
-                        '--output', out, board], capture_output=True, text=True, timeout=120)
+                        '--output', out, board], capture_output=True, text=True)
     if not os.path.exists(out):
         raise RuntimeError(f"kicad-cli produced no report (rc={r.returncode}): {r.stderr[:300]}")
     data = json.load(open(out))

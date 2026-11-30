@@ -42,7 +42,6 @@ for _p in ('py_router', 'py_placer', 'tests'):
 
 import run_utils                                              # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 FIXTURE = os.path.join(ROOT, 'tests', 'fixtures', '1603', 'edge_sma.kicad_pcb')
 MAKE_UNPLACED = os.path.join(ROOT, '.claude', 'skills', 'plan-pcb-placement',
                              'scripts', 'make_unplaced.py')

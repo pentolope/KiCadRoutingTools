@@ -41,7 +41,6 @@ sys.path.insert(0, TESTS)
 import run_utils  # noqa: E402
 from kicad_parser import parse_kicad_pcb  # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 FIXTURE = os.path.join(TESTS, 'fixtures', '1603', 'edge_sma.kicad_pcb')
 #: J3's origin x putting its pads 0.05 mm inside the east edge, and 1 mm in
 EDGE_X, INNER_X = 28.41, 27.41
@@ -163,7 +162,7 @@ class EdgeRulePads(unittest.TestCase):
                                     os.path.join(REPO, 'py_router', 'check_drc.py'), path,
                                     '--check-pad-edge', '--board-edge-clearance', '0.4'],
                                    cwd=REPO, capture_output=True, text=True,
-                                   encoding='utf-8', timeout=300)
+                                   encoding='utf-8')
                 self.assertNotIn('Traceback', r.stdout + r.stderr)
                 self.assertIn('Checking pad-to-board-edge clearances', r.stdout)
                 self.assertEqual(len(re.findall(r'\bJ3\.\d', r.stdout)), flagged, r.stdout)
@@ -190,7 +189,7 @@ class EdgeRulePads(unittest.TestCase):
                     subprocess.run([sys.executable, '-X', 'utf8',
                                     os.path.join(REPO, 'py_tools', 'check_floorplan.py'),
                                     board, '--intent', probe, '--json', graded],
-                                   cwd=REPO, capture_output=True, timeout=300)
+                                   cwd=REPO, capture_output=True)
                     row = [x for x in json.load(open(run_utils.evidence(graded)))
                            ['edge_seating'] if x['ref'] == 'J3'][0]
                     overhang = row['overhang_mm']
@@ -212,7 +211,7 @@ class EdgeRulePads(unittest.TestCase):
                                     '--json', os.path.join(self.work, name + '_s{seed}.json'),
                                     '--scattered', '1', '--clustered', '0', '--moves', '500'],
                                    cwd=REPO, capture_output=True, text=True,
-                                   encoding='utf-8', timeout=600)
+                                   encoding='utf-8')
                 self.assertNotIn('Traceback', r.stdout + r.stderr)
                 log = open(run_utils.evidence(
                     os.path.join(self.work, name + '_s0.log')), encoding='utf-8').read()

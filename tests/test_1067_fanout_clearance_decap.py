@@ -45,8 +45,6 @@ from placement import floorplan as fp               # noqa: E402
 from placement import quench as q                   # noqa: E402
 import run_utils                                    # noqa: E402
 
-RUN_ALL_TIMEOUT = 1800
-
 FIX = os.path.join(TESTS_DIR, 'fixtures', '1067', 'u30_crop.kicad_pcb')
 TOOL = run_utils.tool('place_fanout_clearance.py')
 NO_ROOM = os.path.join(TESTS_DIR, 'fanout_clearance_no_room.py')

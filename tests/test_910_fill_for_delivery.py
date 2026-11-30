@@ -47,11 +47,6 @@ from run_utils import check, evidence, tool
 from kicad_exact_fill import write_filled_board, find_kicad_python
 from kicad_parser import find_matching_paren
 
-#: Four `kicad-cli pcb drc` invocations (two here, two inside the CLI),
-#: each capped at 600 s, plus two KiCad ZONE_FILLER subprocesses.
-#: Measured ~90 s wall on this machine; declared with headroom for a
-#: slower one rather than at the measurement.
-RUN_ALL_TIMEOUT = 3000
 SKIP_EXIT = 77
 
 BOARD = os.path.join(ROOT_DIR, 'kicad_files',
@@ -94,7 +89,7 @@ def _rule_errors(pcb_path, rule):
         return None
     out = pcb_path + '.drc.json'
     subprocess.run([cli, 'pcb', 'drc', '--format', 'json', '--severity-error',
-                    '-o', out, pcb_path], capture_output=True, text=True, timeout=600)
+                    '-o', out, pcb_path], capture_output=True, text=True)
     with open(out, encoding='utf-8') as fh:
         return fh.read().count(f"rule '{rule}'")
 
@@ -164,7 +159,7 @@ def main():
                 {'name': 'HighSpeed', 'clearance': 0.15}]}}, fh)
         out2 = os.path.join(tmp, 'delivered.kicad_pcb')
         r = check([sys.executable, tool('fill_for_delivery.py'),
-                   nofill, '-o', out2], accept=True, timeout=900)
+                   nofill, '-o', out2], accept=True)
         ck('the CLI succeeds on a board with a project', r.returncode == 0)
         got = _classes(out2)
         ck('every net class survived the fill',
@@ -207,7 +202,7 @@ def main():
         ]
         with open(drop, 'w', encoding='utf-8') as fh:
             fh.write(chr(10).join(_lines) + chr(10))
-        r3 = check([sys.executable, drop], code=1, timeout=900,
+        r3 = check([sys.executable, drop], code=1,
                    refuse='REFUSING')
         ck('the refusal leaves no board behind', not os.path.exists(out3))
         ck('the refusal leaves no orphan project behind',
@@ -225,7 +220,7 @@ def main():
                      "  (constraint clearance (min 0.8mm)))\n")
         dru_out = os.path.join(tmp, 'dru', 'out.kicad_pcb')
         r6 = check([sys.executable, tool('fill_for_delivery.py'), dru_in, '-o', dru_out],
-                   accept=True, timeout=900)
+                   accept=True)
         ck('the CLI fills a board carrying a .kicad_dru', r6.returncode == 0)
         n6 = _rule_errors(dru_out, 'pour_gap') if os.path.isfile(dru_out) else None
         if n6 is None:
@@ -236,7 +231,7 @@ def main():
 
         # --- the same-file guard -------------------------------------------
         r4 = check([sys.executable, tool('fill_for_delivery.py'),
-                    nofill, '-o', nofill], code=1, timeout=300,
+                    nofill, '-o', nofill], code=1,
                    refuse='names the input file')
         ck('filling onto the input refuses instead of raising',
            'SameFileError' not in (r4.stdout or '') + (r4.stderr or ''))

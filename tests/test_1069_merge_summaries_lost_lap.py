@@ -45,8 +45,6 @@ import subprocess
 import sys
 import tempfile
 
-RUN_ALL_TIMEOUT = 1200   # the e2e chain routes for ~4 minutes
-
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'py_tools'))

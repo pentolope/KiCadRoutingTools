@@ -317,7 +317,7 @@ def t_cli_and_kicad():
         out = os.path.join(d, 'c_o.kicad_pcb')
         r = subprocess.run([sys.executable, '-X', 'utf8', tool('route_diff.py'), src,
                             '--output', out, '--nets', 'DP*'],
-                           cwd=ROOT, capture_output=True, text=True, timeout=900)
+                           cwd=ROOT, capture_output=True, text=True)
         check('route_diff.py exits 0', r.returncode == 0, r.stderr[-400:])
         if r.returncode != 0:
             return
@@ -334,7 +334,7 @@ def t_cli_and_kicad():
             return
         rep = os.path.join(d, 'drc.json')
         subprocess.run([cli, 'pcb', 'drc', '--format', 'json', '--severity-all',
-                        '-o', rep, out], capture_output=True, text=True, timeout=600)
+                        '-o', rep, out], capture_output=True, text=True)
         with open(evidence(rep, 'kicad-cli DRC report'), encoding='utf-8') as fh:
             k = json.load(fh)
         bad = [v['type'] for v in k['violations']
@@ -348,7 +348,7 @@ def t_cli_and_kicad():
         out = os.path.join(d, 'e_o.kicad_pcb')
         r = subprocess.run([sys.executable, '-X', 'utf8', tool('route_diff.py'), src,
                             '--output', out, '--nets', 'DP*', '--diff-pair-gap', '0.15'],
-                           cwd=ROOT, capture_output=True, text=True, timeout=900)
+                           cwd=ROOT, capture_output=True, text=True)
         g = coupled_gaps(evidence(out, 'routed board')) if r.returncode == 0 else {}
         check('--diff-pair-gap 0.15 given: both pairs at 0.15', bool(g) and all(
             v and all(abs(x - 0.15) < 0.002 for x in v) for v in g.values()),

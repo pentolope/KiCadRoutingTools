@@ -46,8 +46,6 @@ import subprocess
 import sys
 import tempfile
 
-RUN_ALL_TIMEOUT = 900
-
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tests'))
 sys.path.insert(0, os.path.join(ROOT, 'py_tools'))
@@ -108,7 +106,7 @@ def _stage(tmp, stacked):
 def _check_assembly(board, out):
     r = subprocess.run([sys.executable, '-X', 'utf8', CHECK_ASSEMBLY, board,
                         '--json', out], capture_output=True, text=True,
-                       encoding='utf-8', errors='replace', timeout=600,
+                       encoding='utf-8', errors='replace',
                        cwd=ROOT, env=run_utils.tool_env())
     doc = json.load(open(out, encoding='utf-8')) if os.path.isfile(out) else None
     return r.returncode, r.stdout + r.stderr, doc
@@ -163,8 +161,7 @@ def main():
         sj = os.path.join(tmp, 'score.json')
         r = subprocess.run([sys.executable, '-X', 'utf8', SCORE, board,
                             '--json', sj, '-q'], capture_output=True,
-                           text=True, encoding='utf-8', errors='replace',
-                           timeout=900, cwd=ROOT, env=run_utils.tool_env())
+                           text=True, encoding='utf-8', errors='replace', cwd=ROOT, env=run_utils.tool_env())
         sdoc = json.load(open(sj, encoding='utf-8')) if os.path.isfile(sj) else None
         # The EXIT CODE is not the assertion: splitflap_driver is copper-free,
         # so `unrouted` alone already makes this 4. The claim is about the

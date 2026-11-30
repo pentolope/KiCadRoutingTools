@@ -128,7 +128,7 @@ def main():
                os.path.join(ROOT, 'py_router', 'qfn_fanout.py'), board,
                '-c', 'U2', '--output', os.path.join(d, 'o.kicad_pcb'),
                '--clearance-ceiling', '0.09', '--grid-step', '0.05']
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=900, cwd=d)
+        p = subprocess.run(cmd, capture_output=True, text=True, cwd=d)
         out = p.stdout + p.stderr
         m = re.search(r'--clearance-ceiling 0\.09: clearance capped at it', out)
         check("the CLI announces the cap", bool(m),

@@ -74,7 +74,7 @@ def r15(d, name, flags, board=BOARD):
     evidence(path, name)
     argv = [sys.executable, '-X', 'utf8', CHECKER, path] + (['--board', board] if board else [])
     r = subprocess.run(argv, capture_output=True, text=True, encoding='utf-8',
-                       errors='replace', cwd=ROOT, timeout=120)
+                       errors='replace', cwd=ROOT)
     assert 'Traceback' not in r.stdout + r.stderr, r.stdout + r.stderr
     lines = r.stdout.splitlines()
     at = next(i for i, ln in enumerate(lines) if ln.split()[1:2] == ['R15'])

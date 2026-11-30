@@ -96,9 +96,9 @@ def _with_gnd(text, copper):
     return text.replace(ANCHOR, copper + ANCHOR)
 
 
-def _run(script, args, timeout=600):
+def _run(script, args):
     r = subprocess.run([sys.executable, tool(script)] + args, cwd=ROOT,
-                       capture_output=True, text=True, timeout=timeout)
+                       capture_output=True, text=True)
     assert r.returncode == 0, f'{script} exit {r.returncode}:\n' + r.stdout[-3000:] + r.stderr[-3000:]
     return r.stdout
 

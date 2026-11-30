@@ -44,8 +44,6 @@ import sys
 TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.dirname(TESTS_DIR)
 
-RUN_ALL_TIMEOUT = 120
-
 #: A call to one of these produces an obstacle map a net could be routed on.
 PRODUCERS = ('build_base_obstacle_map', 'clone_fresh')
 

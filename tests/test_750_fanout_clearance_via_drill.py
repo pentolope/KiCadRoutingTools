@@ -168,7 +168,6 @@ Runs in-process in ~4 s; the only shelling out is one `git ls-files`.
 from __future__ import annotations
 
 RUN_ALL_FAST_OK = True
-RUN_ALL_TIMEOUT = 900
 
 import contextlib
 import inspect

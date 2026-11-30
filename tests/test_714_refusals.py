@@ -40,8 +40,6 @@ sys.path.insert(0, os.path.join(REPO, 'py_router'))
 sys.path.insert(0, os.path.join(REPO, 'py_placer'))
 sys.path.insert(0, TESTS)
 
-RUN_ALL_TIMEOUT = 300
-
 # Exceptions that mean the TEST broke, not that the guard held.
 _ACCIDENTS = (ImportError, AttributeError, KeyError, IndexError, NameError,
               TypeError, FileNotFoundError)

@@ -53,7 +53,6 @@ import test_pad_escape_corner_channel as base               # noqa: E402
 from kicad_parser import parse_kicad_pcb, Segment            # noqa: E402
 from run_utils import check as run_check, evidence, tool     # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 FLOOR = 0.15
 #: kicad-cli types that are copper the route made wrong (base.COPPER plus
 #: the dangling and mask-bridge findings a stray connector shows up as)
@@ -125,7 +124,7 @@ def route(work, variant, extra_args=(), reach=None):
     drawn = os.path.join(work, 'drawn.jsonl')
     cmd = [sys.executable, '-X', 'utf8', '-c', SHIM % (os.path.join(ROOT, 'py_router'), reach,
                                                       drawn, tool('route.py'))] + argv
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    r = subprocess.run(cmd, capture_output=True, text=True)
     log = r.stdout + r.stderr
     check(f'{variant}: route.py ran to the end', 'Traceback' not in log and
           os.path.isfile(out), log[-600:])
@@ -159,7 +158,7 @@ runpy.run_path(route, run_name='__main__')
 
 def connected(out):
     r = subprocess.run([sys.executable, '-X', 'utf8', tool('check_connected.py'), out,
-                        '--nets', 'SRC'], capture_output=True, text=True, timeout=300)
+                        '--nets', 'SRC'], capture_output=True, text=True)
     return r.returncode == 0 and 'ALL NETS FULLY CONNECTED' in r.stdout
 
 
@@ -174,7 +173,7 @@ def kicad_copper(out):
             shutil.copy(s, os.path.join(d, 'graded' + ext))
     rep = cp + '.drc.json'
     subprocess.run([base.CLI, 'pcb', 'drc', '--refill-zones', '--format', 'json', '--severity-all',
-                    '--all-track-errors', '-o', rep, cp], capture_output=True, text=True, timeout=300)
+                    '--all-track-errors', '-o', rep, cp], capture_output=True, text=True)
     with open(evidence(rep, 'the kicad-cli report'), encoding='utf-8') as fh:
         rep = json.load(fh)
     return [v for v in rep.get('violations', []) + rep.get('unconnected_items', [])

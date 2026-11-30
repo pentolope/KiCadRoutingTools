@@ -188,7 +188,7 @@ def test_route(td):
     r = subprocess.run([sys.executable, '-X', 'utf8',
                         os.path.join(ROOT_DIR, 'py_router', 'route.py'), path,
                         '--output', out, '--nets', '/A', '--layers', 'F.Cu', 'B.Cu'],
-                       capture_output=True, text=True, env=env, timeout=600)
+                       capture_output=True, text=True, env=env)
     log = r.stdout + r.stderr
     check("route.py ran", r.returncode == 0 and os.path.isfile(out), log[-400:])
     m = re.search(r'SUCCESS: (\d+) segments, (\d+) vias', log)

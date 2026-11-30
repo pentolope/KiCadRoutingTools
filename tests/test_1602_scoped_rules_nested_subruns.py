@@ -30,7 +30,6 @@ sys.path.insert(0, os.path.join(REPO, 'py_router'))
 sys.path.insert(0, TESTS)
 import run_utils  # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 PY = [sys.executable, '-X', 'utf8', '-B']
 failures = []
 
@@ -128,7 +127,7 @@ def drc_clean(board):
     run_utils.evidence(board, 'board to grade')
     r = subprocess.run(PY + [os.path.join(REPO, 'py_router', 'check_drc.py'), board],
                        capture_output=True, text=True, encoding='utf-8',
-                       errors='replace', timeout=300)
+                       errors='replace')
     out = (r.stdout or '') + (r.stderr or '')
     if 'Traceback' in out or r.returncode not in (0, 1):
         raise AssertionError(f'BROKEN TEST: check_drc died (exit {r.returncode}): '

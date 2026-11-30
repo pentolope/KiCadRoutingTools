@@ -203,7 +203,7 @@ with tempfile.TemporaryDirectory() as wd:
                                                     'board_brief.py'),
          BOARD, '--json', out, '--fit', '15.5x15.5'],
         capture_output=True, text=True, encoding='utf-8', errors='replace',
-        cwd=REPO, timeout=900,
+        cwd=REPO,
         env=dict(os.environ, PYTHONIOENCODING='utf-8'))
     check("the CLI exits 0 on a healthy board", r.returncode == 0,
           r.stderr[-400:])

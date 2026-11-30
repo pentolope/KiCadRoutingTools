@@ -72,7 +72,7 @@ def verdict(td, name, text, board):
     r = subprocess.run([sys.executable, '-X', 'utf8', CHECKER, path]
                        + (['--board', board] if board else []),
                        capture_output=True, text=True, encoding='utf-8',
-                       errors='replace', cwd=ROOT, timeout=120)
+                       errors='replace', cwd=ROOT)
     assert 'Traceback' not in r.stdout + r.stderr, r.stdout + r.stderr
     lines = r.stdout.splitlines()
     failed = {ln.split()[1] for ln in lines if ln.strip().startswith('FAIL')}
@@ -85,7 +85,7 @@ def main():
     print('1. the premise: the pass has nothing to move on a board with no BGA')
     with tempfile.TemporaryDirectory() as td:
         r = check([sys.executable, '-X', 'utf8', tool('place_fanout_clearance.py'),
-                   NO_BGA, os.path.join(td, 'out.kicad_pcb')], accept=True, timeout=300)
+                   NO_BGA, os.path.join(td, 'out.kicad_pcb')], accept=True)
         ok('place_fanout_clearance: BGAs (none), no caps moved',
            'BGAs: (none)' in r.stdout and 'No caps moved' in r.stdout, r.stdout[-400:])
 

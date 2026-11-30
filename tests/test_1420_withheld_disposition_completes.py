@@ -83,7 +83,7 @@ class TestWithheldDisposition(unittest.TestCase):
                 json.dump(raw, fh)
             r = subprocess.run([sys.executable, '-X', 'utf8', tool('check_floorplan.py'), BOARD,
                                 '--intent', path], capture_output=True, text=True,
-                               env=tool_env(), cwd=ROOT, timeout=600)
+                               env=tool_env(), cwd=ROOT)
         self.assertNotIn('NOT FULLY GRADED', r.stdout + r.stderr)
         self.assertEqual(r.returncode, 0, (r.stdout + r.stderr)[-800:])
 

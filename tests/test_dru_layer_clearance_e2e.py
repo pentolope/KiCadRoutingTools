@@ -55,7 +55,7 @@ def route(workdir, with_dru, out_name):
         [sys.executable, os.path.join(REPO, 'py_router', 'route.py'), src, out,
          "--nets", *NETS, "--layers", "F.Cu", "B.Cu",
          "--clearance", "0.2", "--track-width", "0.2"],
-        capture_output=True, text=True, timeout=1200)
+        capture_output=True, text=True)
     return out, r
 
 
@@ -63,7 +63,7 @@ def drc_violations(board, clearance):
     r = subprocess.run(
         [sys.executable, os.path.join(REPO, 'py_router', 'check_drc.py'), board,
          "--clearance", str(clearance), "--no-size-checks", "--quiet"],
-        capture_output=True, text=True, timeout=600)
+        capture_output=True, text=True)
     import re
     m = re.search(r"(\d+)\s+violation", r.stdout + r.stderr)
     if m:
@@ -116,7 +116,7 @@ with tempfile.TemporaryDirectory() as d:
          # deliberate partial-board pour: the run-6 A5 gate that used to refuse
          # this (and its --allow-bare-pads opt-out) was removed in 5832e4eb.
          "--clearance", "0.2", "--track-width", "0.25"],
-        capture_output=True, text=True, timeout=1200)
+        capture_output=True, text=True)
     check("route_planes (dru) completed", rp.returncode == 0 and os.path.isfile(plane_out),
           f"rc={rp.returncode}")
     check("plane engine announced the rule",
@@ -146,7 +146,7 @@ with tempfile.TemporaryDirectory() as d2:
         [sys.executable, os.path.join(REPO, 'py_router', 'qfn_fanout.py'), fsrc,
          "--component", "U2", "--width", "0.1", "--clearance", "0.1",
          "--output", os.path.join(d2, "qfn_out.kicad_pcb")],
-        capture_output=True, text=True, timeout=900)
+        capture_output=True, text=True)
     check("QFN swaps to the escape-layer rule",
           "escape-layer clearance F.Cu 0.1 -> 0.22" in rq.stdout,
           f"rc={rq.returncode}")

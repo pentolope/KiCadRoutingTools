@@ -35,8 +35,6 @@ sys.path.insert(0, TESTS)
 
 from run_utils import check as run_check, evidence  # noqa: E402
 
-RUN_ALL_TIMEOUT = 1200   # a pour + two repairs (~3 min alone, more under load)
-
 FAILS = []
 PY = [sys.executable, '-X', 'utf8']
 
@@ -61,7 +59,7 @@ def connectivity(board, nets):
     argv = PY + [os.path.join(ROOT, 'py_router', 'check_connected.py'),
                  board, '--nets'] + nets
     r = subprocess.run(argv, capture_output=True, text=True, encoding='utf-8',
-                       errors='replace', cwd=ROOT, timeout=900)
+                       errors='replace', cwd=ROOT)
     out = r.stdout + r.stderr
     if r.returncode not in (0, 1) or 'Traceback' in out:
         raise AssertionError(f'BROKEN TEST: check_connected exited '

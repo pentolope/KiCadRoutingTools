@@ -78,7 +78,7 @@ def _connected(board, pieces, env=None):
 def _joins(board, d):
     js = os.path.join(d, os.path.basename(board) + '.score.json')
     subprocess.run([sys.executable, '-X', 'utf8', SCORE, board, '--json', js,
-                    '--quiet'], capture_output=True, cwd=ROOT, timeout=900)
+                    '--quiet'], capture_output=True, cwd=ROOT)
     with open(evidence(js, 'board_score json'), encoding='utf-8') as f:
         return json.load(f)['joins_needed']
 

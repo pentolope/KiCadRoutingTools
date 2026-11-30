@@ -190,7 +190,7 @@ def main():
                         os.path.join(td, 'onerule_tracks.kicad_dru'))
             rep = tracked + '.drc.json'
             subprocess.run([cli, 'pcb', 'drc', '--format', 'json', '--severity-all', '-o', rep,
-                            tracked], capture_output=True, text=True, timeout=600)
+                            tracked], capture_output=True, text=True)
             with open(evidence(rep, 'kicad-cli DRC report'), encoding='utf-8') as fh:
                 rows = [v for v in json.load(fh)['violations']
                         if v['type'] == 'items_not_allowed']

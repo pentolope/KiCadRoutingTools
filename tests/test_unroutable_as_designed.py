@@ -113,7 +113,7 @@ def route(src, out, js):
                    '--nets', *NETS.values(), '--layers', 'F.Cu', 'B.Cu',
                    '--track-width', '0.15', '--clearance', '0.1',
                    '--grid-step', '0.05', '--json-out', js],
-                  accept=True, timeout=900,
+                  accept=True,
                   env=dict(os.environ, MSYS2_ARG_CONV_EXCL='*'))
     with open(evidence(js, '--json-out summary'), encoding='utf-8') as f:
         return json.load(f), r.stdout

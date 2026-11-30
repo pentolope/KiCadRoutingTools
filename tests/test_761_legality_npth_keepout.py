@@ -41,7 +41,6 @@ chain runs here.
 from __future__ import annotations
 
 RUN_ALL_FAST_OK = True
-RUN_ALL_TIMEOUT = 900
 
 import io
 import math

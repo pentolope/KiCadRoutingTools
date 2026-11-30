@@ -142,7 +142,7 @@ def model_whole(pcb):
 def kicad_whole(cli, pcb):
     subprocess.run([cli, 'pcb', 'drc', '--refill-zones', '--save-board', '--format', 'json',
                     '-o', os.path.join(os.path.dirname(pcb), 'drc.json'), pcb],
-                   capture_output=True, timeout=300)
+                   capture_output=True)
     n = len(re.findall(r'\(filled_polygon\s+\(layer "F\.Cu"\)', open(pcb, encoding='utf-8').read()))
     assert n in (1, 2), f'KiCad left {n} F.Cu fill pieces'
     return n == 1

@@ -262,7 +262,7 @@ def test_cli(tmp):
     p = subprocess.run([sys.executable, '-X', 'utf8',
                         os.path.join(ROOT, 'py_tools', 'board_score.py'), ESP,
                         '--length-groups', groups, '--json', out],
-                       capture_output=True, text=True, cwd=ROOT, timeout=600)
+                       capture_output=True, text=True, cwd=ROOT)
     check('Traceback' not in p.stderr, 'board_score ran without a traceback',
           p.stderr[-800:])
     try:

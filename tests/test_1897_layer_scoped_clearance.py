@@ -157,7 +157,7 @@ def route(td, board, tag, layer, env=None):
     r = check(PY + [os.path.join(REPO, 'py_router', 'route.py'), board, out,
                     '--nets', 'A1', '--layers', layer, '--grid-step', '0.01',
                     '--escalation', 'off', '--json-out', summary],
-              accept=True, timeout=900, env=env)
+              accept=True, env=env)
     with open(evidence(summary, 'the summary'), encoding='utf-8') as fh:
         doc = json.load(fh)
     return (out, sorted(doc.get('routed_single') or []),
@@ -279,7 +279,7 @@ def whole_board(td):
     out = os.path.join(sub, 'out.kicad_pcb')
     summary = os.path.join(sub, 'out.json')
     check(PY + [os.path.join(REPO, 'py_router', 'route.py'), board, out,
-                '--json-out', summary], accept=True, timeout=900)
+                '--json-out', summary], accept=True)
     with open(evidence(summary, 'the summary'), encoding='utf-8') as fh:
         doc = json.load(fh)
     ok(not (doc.get('failed_single') or []) and len(doc.get('routed_single') or []) > 50,

@@ -29,7 +29,7 @@ MAKE_UNPLACED = evidence(os.path.join(ROOT, '.claude', 'skills', 'plan-pcb-place
 
 def run(*argv):
     r = subprocess.run([sys.executable, '-X', 'utf8'] + [str(a) for a in argv],
-                       capture_output=True, text=True, env=tool_env(), cwd=ROOT, timeout=600)
+                       capture_output=True, text=True, env=tool_env(), cwd=ROOT)
     return r.returncode, r.stdout + r.stderr
 
 

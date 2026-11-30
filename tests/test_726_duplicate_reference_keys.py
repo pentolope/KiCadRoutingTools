@@ -69,7 +69,6 @@ import tempfile
 from contextlib import redirect_stdout
 
 RUN_ALL_FAST_OK = True
-RUN_ALL_TIMEOUT = 300
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 for _p in ('', 'py_router', 'py_placer', 'py_tools'):

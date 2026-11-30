@@ -46,8 +46,6 @@ for _sub in ('py_router', 'py_tools', 'py_placer'):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-RUN_ALL_TIMEOUT = 600
-
 BOARDS = os.path.join(ROOT, 'kicad_files')
 ULX = os.path.join(BOARDS, 'ulx3s.kicad_pcb')
 WATCHY = os.path.join(BOARDS, 'watchy.kicad_pcb')

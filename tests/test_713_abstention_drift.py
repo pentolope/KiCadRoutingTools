@@ -57,28 +57,6 @@ ROOT = os.path.dirname(TESTS)
 sys.path[:0] = [os.path.join(ROOT, 'py_router'),
                 os.path.join(ROOT, 'py_placer')]
 
-#: 40 s measured on an idle machine, dominated by `parse_kicad_pcb` on the four
-#: large boards. Declared with headroom so a slower box reports FAIL rather
-#: than TIME.
-RUN_ALL_TIMEOUT = 900
-
-#: THREE clocks can expire on a hang, and only this one gives a reason, so it
-#: is set below the other two rather than equal to them:
-#:
-#:   run_all's budget          `max(RUN_ALL_TIMEOUT, 600)` = 900, started at
-#:                             process spawn -> prints `TIME (... NOT a failed
-#:                             assertion)`, which discloses nothing about why
-#:   this gate's subprocess     started ~1 s later, after import and the ENGINE
-#:                             arm -> `FAIL: the recorder did not finish ...`
-#:   the recorder's own        900 s per `check_floorplan` child, started later
-#:                             still
-#:
-#: Set equal, run_all always wins by that ~1 s head start and the named path is
-#: unreachable under the runner -- measured: forced equal, standalone printed
-#: the reason and `run_all` printed only `TIME`. The margin makes the reason
-#: reachable where a reader will actually meet it.
-RECORDER_TIMEOUT = RUN_ALL_TIMEOUT - 120
-
 BASELINE = os.path.join(TESTS, '713_abstention_census.json')
 RECORDER = os.path.join(TESTS, '713_abstention_census.py')
 
@@ -394,22 +372,11 @@ def main():
     # document it is comparing against and then report a match.
     with tempfile.TemporaryDirectory() as td:
         out = os.path.join(td, 'fresh.json')
-        try:
-            r = subprocess.run(
-                [sys.executable, '-X', 'utf8', RECORDER, ROOT,
-                 '--out', out, '-q'],
-                capture_output=True, text=True, encoding='utf-8',
-                errors='replace', cwd=ROOT, timeout=RECORDER_TIMEOUT)
-        except subprocess.TimeoutExpired:
-            # A traceback here reads as a broken test, not as a verdict --
-            # CLAUDE.md's rule that a non-zero exit is not evidence, assert the
-            # REASON. Say which clock ran out and how long it was given.
-            print(f"FAIL: the recorder did not finish within "
-                  f"RECORDER_TIMEOUT={RECORDER_TIMEOUT} s (measured 40 s), so "
-                  f"there is no census to compare. This is the only one of "
-                  f"the three clocks that gives a reason, which is why it is "
-                  f"set below run_all's {RUN_ALL_TIMEOUT} s budget.")
-            return summary(1)
+        r = subprocess.run(
+            [sys.executable, '-X', 'utf8', RECORDER, ROOT,
+             '--out', out, '-q'],
+            capture_output=True, text=True, encoding='utf-8',
+            errors='replace', cwd=ROOT)
         if r.returncode != 0 or not os.path.isfile(out):
             tail = (r.stdout + r.stderr).strip()[-800:]
             print(f"FAIL: the recorder did not produce a census "

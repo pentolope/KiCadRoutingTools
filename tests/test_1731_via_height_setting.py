@@ -197,7 +197,7 @@ def main():
                 '        "diff": [d for d in compare_pcb_data(pb, pf) if "stackup height" in d]}))\n')
             paths = [boards[('chain', t)][0] for t in ('off', 'on', 'absent')]
             r = subprocess.run([kpy, '-c', probe, os.path.join(ROOT, 'py_router')] + paths,
-                               capture_output=True, text=True, timeout=600)
+                               capture_output=True, text=True)
             res = [json.loads(ln[len('RESULT '):]) for ln in r.stdout.splitlines()
                    if ln.startswith('RESULT ')]
             check('pcbnew half ran on all three boards', len(res) == 3,

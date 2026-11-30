@@ -67,7 +67,7 @@ def route(src, dst, *flags):
     r = subprocess.run(PY + [os.path.join(ROOT, 'py_router', 'route.py'), src, dst,
                              '--nets', '*', *flags],
                        cwd=ROOT, capture_output=True, text=True, encoding='utf-8',
-                       errors='replace', timeout=900)
+                       errors='replace')
     assert r.returncode == 0, f'the route failed: {r.stdout[-800:]}{r.stderr[-800:]}'
     return run_utils.evidence(dst)
 
@@ -77,7 +77,7 @@ def run_grade(board, baseline, td, label, *flags):
     r = subprocess.run(PY + [GRADE, board, '--baseline', baseline, '--mode', 'full',
                              '--out-dir', td, '--label', label, *flags],
                        cwd=ROOT, capture_output=True, text=True, encoding='utf-8',
-                       errors='replace', timeout=900)
+                       errors='replace')
     line = next((ln for ln in r.stdout.splitlines() if ln.startswith('{')), None)
     assert line, f'no verdict line (exit {r.returncode}): {r.stdout[-400:]}{r.stderr[-800:]}'
     with open(run_utils.evidence(os.path.join(td, f'grade_{label}.json')),

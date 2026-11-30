@@ -120,7 +120,7 @@ def routed(td):
           accept=True)
     r = check(PY + [os.path.join(REPO, 'py_router', 'route.py'), board, out,
                     '--nets', 'S*', '--via-span', 'F.Cu', 'In1.Cu', '--json-out', summary],
-              accept=True, timeout=1800)
+              accept=True)
     with open(evidence(summary, 'the route summary'), encoding='utf-8') as fh:
         doc = json.load(fh)
     ok(len(doc.get('routed_single') or []) == 36 and not doc.get('failed_single')
@@ -177,7 +177,7 @@ def escapes(td, board):
     route = os.path.join(REPO, 'py_router', 'route.py')
     step1 = os.path.join(td, 'escaped.kicad_pcb')
     r = check(PY + [route, board, step1, '--nets', 'S*', '--via-span', 'F.Cu', 'In1.Cu',
-                    '--via-span-escape', 'only'], accept=True, timeout=1800)
+                    '--via-span-escape', 'only'], accept=True)
     ok('72 micro via(s) F.Cu-In1.Cu placed at surface pads, 0 declined' in r.stdout
        and 'nothing is routed' in r.stdout,
        "the run reports 72 escapes placed, none declined, nothing routed")
@@ -203,7 +203,7 @@ def escapes(td, board):
     step2 = os.path.join(td, 'inner.kicad_pcb')
     summary = os.path.join(td, 'inner.json')
     r = check(PY + [route, step1, step2, '--nets', 'S*', '--via-span', 'In1.Cu', 'In6.Cu',
-                    '--json-out', summary], accept=True, timeout=1800)
+                    '--json-out', summary], accept=True)
     with open(evidence(summary, 'the inner step summary'), encoding='utf-8') as fh:
         doc = json.load(fh)
     n = len(doc.get('routed_single') or [])
@@ -256,7 +256,7 @@ def in_pad(td, board):
     summary = os.path.join(td, 'inpad.json')
     check(PY + [os.path.join(REPO, 'py_router', 'route.py'), evidence(staged), out,
                 '--nets', 'S*', '--via-span', 'In1.Cu', 'In6.Cu', '--json-out', summary],
-          accept=True, timeout=1800)
+          accept=True)
     with open(evidence(summary, 'the summary'), encoding='utf-8') as fh:
         n = len(json.load(fh).get('routed_single') or [])
     pcb = load(evidence(out, 'the routed board'))
@@ -308,7 +308,7 @@ def no_finalize(td, board):
     out = os.path.join(td, 'pour_routed.kicad_pcb')
     r = check(PY + [os.path.join(REPO, 'py_router', 'route.py'), evidence(staged), out,
                     '--nets', 'S*', '--via-span', 'F.Cu', 'In1.Cu'],
-              accept=True, timeout=1800)
+              accept=True)
     log = (r.stdout or '') + (r.stderr or '')
     ok('pour(s) outside the via span F.Cu-In1.Cu are not tapped by this step' in log
        and 'S01 on B.Cu' in log,

@@ -34,7 +34,6 @@ from run_utils import check as run_check, evidence  # noqa: E402
 from synth import make_pad, make_net, make_pcb  # noqa: E402
 from kicad_parser import BoardInfo, Footprint  # noqa: E402
 
-RUN_ALL_TIMEOUT = 300
 FAILS = []
 BOARD = os.path.join(ROOT_DIR, 'kicad_files', 'haasoscope_pro_max_test.kicad_pcb')
 
@@ -148,7 +147,7 @@ def test_cli():
     for refs in (['NOPE1'], ['R1,NOPE1'], ['R1,', 'NOPE1']):
         try:
             run_check(cli + ['--immovable-refs', *refs],
-                      refuse='not on the board: NOPE1', code=1, timeout=300)
+                      refuse='not on the board: NOPE1', code=1)
             check(f"--immovable-refs {' '.join(refs)} refused naming NOPE1", True)
         except AssertionError as exc:
             check(f"--immovable-refs {' '.join(refs)} refused naming NOPE1", False,

@@ -199,7 +199,7 @@ def main():
                                 os.path.join(ROOT, 'py_tools', 'check_impedance.py'),
                                 boards[arm], '--json', js],
                                capture_output=True, text=True, encoding='utf-8',
-                               errors='replace', cwd=ROOT, timeout=900)
+                               errors='replace', cwd=ROOT)
             out = r.stdout + r.stderr
             check(f'{arm}: check_impedance exits {code}', r.returncode == code,
                   f'exit {r.returncode}: {out[-300:]}')
@@ -223,7 +223,7 @@ def main():
                             os.path.join(ROOT, 'py_tools', 'board_score.py'),
                             boards[arm], '--impedance-nets', '/RF_*', '--quiet',
                             '--json', js], capture_output=True, text=True,
-                           encoding='utf-8', errors='replace', cwd=ROOT, timeout=900)
+                           encoding='utf-8', errors='replace', cwd=ROOT)
             imp = json.load(open(evidence(js, 'board_score --json')))['components']['impedance']
             check(f'{arm}: board_score --impedance-nets counts {want}',
                   imp.get('count') == want

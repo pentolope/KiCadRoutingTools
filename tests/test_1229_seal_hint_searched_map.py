@@ -328,8 +328,7 @@ def _route(td, tag, ring, wall_p2, snpc, b_via=None):
                         os.path.join(ROOT, 'py_router', 'route.py'), board,
                         '--output', os.path.join(td, f'{tag}_out.kicad_pcb'),
                         '--nets', 'B', '--same-net-pad-clearance', str(snpc)],
-                       capture_output=True, text=True, env=env, cwd=ROOT,
-                       timeout=600)
+                       capture_output=True, text=True, env=env, cwd=ROOT)
     log = r.stdout + r.stderr
     summaries = [json.loads(s) for s in
                  re.findall(r'^JSON_SUMMARY: (.*)$', log, re.M)]

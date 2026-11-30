@@ -41,7 +41,6 @@ sys.path.insert(0, os.path.join(ROOT, 'tests'))
 from run_utils import check, evidence                        # noqa: E402
 from synth import RoutingBoard, write_board                  # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 ROUTE = os.path.join(ROOT, 'py_router', 'route.py')
 FAILS = []
 

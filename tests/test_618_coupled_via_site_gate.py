@@ -71,8 +71,6 @@ from bga_fanout import generate_bga_fanout                     # noqa: E402
 # without one a several-minute board test is collected as a unit test.
 from run_utils import evidence                                 # noqa: E402
 
-RUN_ALL_TIMEOUT = 900
-
 BOARD = os.path.join(ROOT, 'kicad_files', 'glasgow_revC.kicad_pcb')
 COMPONENT = 'U30'
 LAYERS = ['F.Cu', 'In1.Cu', 'In2.Cu', 'B.Cu']

@@ -38,7 +38,6 @@ for _sub in ('py_router', 'py_tools', 'py_placer'):
 import render_placement as RP                      # noqa: E402
 from kicad_parser import parse_kicad_pcb           # noqa: E402
 
-RUN_ALL_TIMEOUT = 600
 GLASGOW = os.path.join(ROOT, 'kicad_files', 'glasgow_revC.kicad_pcb')
 
 

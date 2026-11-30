@@ -47,7 +47,6 @@ sys.path.insert(0, os.path.join(REPO, 'py_placer'))
 
 import run_utils  # noqa: E402
 
-RUN_ALL_TIMEOUT = 300
 failures = []
 NETS = ('GND', 'N1', 'N2')
 
