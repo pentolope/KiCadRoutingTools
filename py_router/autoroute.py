@@ -676,6 +676,16 @@ def analyze(board, finish=False, plane_cost=PLANE_LAYER_COST, caller_power=(),
             globs.setdefault(n, _glob(n))
         elif n not in unnamed:
             unnamed.append(n)
+    # The nets the board's rules keep off a layer or forbid a via: no fanout
+    # step routes by those rules, so the route steps, which do, route them.
+    from net_keepouts import restricted_nets
+    restricted = {n: r for n, r in restricted_nets(pcb, board).items()
+                  if n in set(scope if scope is not None else names)}
+    for n in restricted:
+        if _selects_exactly(_glob(n), n, names):
+            globs.setdefault(n, _glob(n))
+        elif n not in unnamed:
+            unnamed.append(n)
     targets = _impedance_targets(pcb, impedance, steps_scope, pairs, names, finish,
                                  track, max(0.1, clearance)) if impedance else {}
     for n in targets:
@@ -732,6 +742,9 @@ def analyze(board, finish=False, plane_cost=PLANE_LAYER_COST, caller_power=(),
                                        else False for n in steps_scope)
     if cap_net_classes:
         out['cap_net_classes'] = True
+    if any(n in globs for n in restricted):
+        out['restricted_nets'] = {n: {'layers': r['layers'], 'via': r['via']}
+                                  for n, r in restricted.items() if n in globs}
     if caller_costs is not None:
         out['caller_layer_costs'] = list(layer_costs)
     if via_cost is not None:
@@ -1486,6 +1499,13 @@ def run_plan(board, output, a, work, finish=False, effort_factor=2.0, route_json
 
     # 3. fanout, each part, with a retry ladder keeping the best escape
     excl = [f"!{a['globs'][n]}" for n in a['plane_nets'] if n in a['globs']]
+    # bga_fanout lays tracks on any layer; qfn_fanout lays them on the part's
+    # own (an outer) layer, and both lay vias
+    restricted = {n: r for n, r in (a.get('restricted_nets') or {}).items()
+                  if n not in a['plane_nets']}
+    bga_excl = excl + [f"!{a['globs'][n]}" for n in restricted]
+    excl = excl + [f"!{a['globs'][n]}" for n, r in restricted.items()
+                   if r['via'] or {L[0], L[-1]} & set(r['layers'])]
     scope = _scope_args(a)
     fanned = False
     fans = []
@@ -1495,7 +1515,7 @@ def run_plan(board, output, a, work, finish=False, effort_factor=2.0, route_json
         tw = str(a['track'])
         if tool == 'bga':
             base = ['{IN}', '--output', '{OUT}', '--component', ref,
-                    '--nets', *scope, *excl, '--layers', *L, '--layer-costs', *costs,
+                    '--nets', *scope, *bga_excl, '--layers', *L, '--layer-costs', *costs,
                     '--track-width', tw, '--grid-step', str(a['grid']),
                     '--clearance', str(a['clearance']),
                     # the ceiling too, as on the route steps, unless the chain
