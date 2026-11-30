@@ -3149,7 +3149,11 @@ def _route_net_with_obstacles_impl(pcb_data: PCBData, net_id: int, config: GridR
     config = _per_net_via_config(config, pcb_data, net_id)
     # Find endpoints (segments or pads)
     if sources_override is not None and targets_override is not None:
-        sources, targets, error = list(sources_override), list(targets_override), None
+        from connectivity import _land_at_unjoined_vias
+        sources, targets = _land_at_unjoined_vias(
+            pcb_data, net_id, config, list(sources_override),
+            list(targets_override))
+        error = None
     else:
         sources, targets, error = get_net_endpoints(pcb_data, net_id, config)
     if error:
@@ -5705,6 +5709,19 @@ def _unjoined_via_cells(pcb_data, net_id, config, coord, layer_names,
     return out
 
 
+def _off_held_vias(cells, held, num_layers):
+    """`cells` without any cell on a held via (_unjoined_via_cells) on a layer
+    other than its free ones: a search that starts or ends there changes
+    layers through the via's own barrel and joins it on the layer its copper
+    already reaches, and a source cell lifts the block that bars it."""
+    if not held:
+        return cells
+    keep = {c for m in held.values() for c in m}
+    sites = {(c[0], c[1]) for c in keep}
+    bar = {(x, y, li) for x, y in sites for li in range(num_layers)} - keep
+    return [c for c in cells if (c[0], c[1], c[2]) not in bar]
+
+
 def _select_multipoint_main_edge(pcb_data, pad_info, pad_components,
                                  mst_edges, attraction_path):
     """Pick which MST edge Phase 1 routes NOW; the rest defer to Phase 3.
@@ -6282,6 +6299,8 @@ def _route_multipoint_main_impl(
         # the endpoints it was made for; left on the map it is a hole a later
         # attempt can route THROUGH, as interior copper the terminal neck and
         # short check never examine (_SCOPE_OVERRIDES_NOTE).
+        sources = _off_held_vias(sources, _held_cells, len(layer_names))
+        targets = _off_held_vias(targets, _held_cells, len(layer_names))
         obstacles.clear_source_target_cells()
         for gx, gy, layer in sources + targets:
             obstacles.add_source_target_cell(gx, gy, layer)
@@ -7291,6 +7310,8 @@ def _route_multipoint_taps_impl(
                 targets = sorted(_tgt_isl)
 
         # Mark source/target cells -- THIS edge's only (_SCOPE_OVERRIDES_NOTE).
+        sources = _off_held_vias(sources, _p3_held, len(layer_names))
+        targets = _off_held_vias(targets, _p3_held, len(layer_names))
         obstacles.clear_source_target_cells()
         for gx, gy, layer in sources + targets:
             obstacles.add_source_target_cell(gx, gy, layer)

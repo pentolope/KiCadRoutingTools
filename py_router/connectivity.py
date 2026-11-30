@@ -844,6 +844,40 @@ def get_terminal_component_info(
     for _vlist in vias_by_component.values():
         _vlist.sort(key=lambda v: (v.x, v.y))
 
+    # Each unjoined locked via with a terminal of its own (get_multipoint_net_pads)
+    # is a component of its own: the island is finished only when every such
+    # via is joined, so each needs its own edge, landed at the via.
+    if has_locked_via(pcb_data, net_id):
+        _copper = list(getattr(pcb_data.board_info, 'copper_layers', None)
+                       or ['F.Cu', 'B.Cu'])
+        _held = {(v.x, v.y): v for v, _free in
+                 unjoined_locked_vias(pcb_data, net_id, _copper)}
+        _via_root = {id(net_vias[_i]): uf.find(_p) for _i, _p in
+                     (graph.get('via_index_repr') or {}).items()
+                     if _i < len(net_vias)}
+        _terms: Dict[int, List[int]] = {}
+        for i, info in enumerate(pad_info):
+            obj = info[5] if len(info) > 5 else None
+            if obj is None or id(obj) in pad_obj_repr:
+                continue
+            _v = next((v for (vx, vy), v in _held.items()
+                       if abs(vx - info[3]) <= 1e-6 and abs(vy - info[4]) <= 1e-6),
+                      None)
+            if _v is not None and id(_v) in _via_root:
+                _terms.setdefault(id(_v), []).append(i)
+        _by_root: Dict[int, list] = {}
+        for _v in sorted(_held.values(), key=lambda v: (v.x, v.y)):
+            if id(_v) in _terms:
+                _by_root.setdefault(_via_root[id(_v)], []).append(_v)
+        for _root, _vs in _by_root.items():
+            for _v in _vs:
+                _new = ('held via', _v.x, _v.y)
+                for i in _terms[id(_v)]:
+                    components[i] = _new
+                vias_by_component[_root] = [v for v in vias_by_component.get(_root, [])
+                                            if v is not _v]
+                vias_by_component[_new] = [_v]
+
     # CANONICAL component LABELS. uf.find() returns an arbitrary representative
     # decided by the union ORDER, which follows the order segments sit in the
     # board -- and the GUI and CLI hold identical copper in different order. The
@@ -2076,6 +2110,9 @@ def _get_multipoint_net_pads_unordered(
                 unconnected_pads.append(pad)
 
         endpoint_info = []
+        _held_ids = ({id(v) for v, _free in unjoined_locked_vias(
+            pcb_data, net_id, config.routable_layers())}
+            if has_locked_via(pcb_data, net_id) else set())
         for gi, group in enumerate(groups):
             # #545 F4: prefer a VIA of the group as its representative
             # terminal. The old choice, free_ends[0], is the SORTED-SMALLEST
@@ -2095,8 +2132,11 @@ def _get_multipoint_net_pads_unordered(
                              if any(abs(v.x - px) < 0.05 and abs(v.y - py) < 0.05
                                     for px, py in _gpts)),
                             key=lambda v: (v.x, v.y))
-            if _gvias:
-                _gv = _gvias[0]
+            # Each unjoined locked via is a terminal of its own: one route
+            # into the island joins one via, and every one must be joined.
+            _reps = [v for v in _gvias if id(v) in _held_ids] or _gvias[:1]
+            _placed = False
+            for _gv in _reps:
                 _vlayer = next(
                     (_sg.layer for _sg in group
                      if (abs(_sg.start_x - _gv.x) < 0.05
@@ -2110,7 +2150,9 @@ def _get_multipoint_net_pads_unordered(
                     endpoint_info.append((gx, gy, layer_idx, _gv.x, _gv.y,
                                           _make_endpoint_stub(_gv.x, _gv.y,
                                                               _vlayer, net_id)))
-                    continue
+                    _placed = True
+            if _placed:
+                continue
             free_ends = find_stub_free_ends(group, net_pads)
             if free_ends:
                 x, y, layer = free_ends[0]

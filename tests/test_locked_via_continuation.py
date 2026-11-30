@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A net is finished through its locked via, never around it.
+"""A net is finished through its locked vias, never around them.
 
 Board 14 of the PCBA bench (STM32 SDIO logger) generates its routing source
 with C7's +3V3 decoupling via LOCKED, reached by a locked F.Cu stub from the
@@ -7,18 +7,25 @@ pad, and nothing yet on B.Cu. The Phase 3 tap to that island landed on the
 stub with a new via 1 mm short of the locked one, so the locked via joined
 F.Cu only: KiCad `via_dangling`, which no pass may clear (the via is locked).
 
-The fixture tests/fixtures/locked_via_continuation/locked_via.kicad_pcb holds
-the same shape twice on a 2-layer board, each pad's locked via 2 mm off the
-pad on a locked F.Cu stub, every other pad on F.Cu:
-  VDD -- C1.1 (stub + via), U1.1, U2.1: a multipoint net (Phase 1 + Phase 3);
-  VCC -- C2.1 (stub + via), U3.1: a two-pad net (get_net_endpoints).
-The shortest route joins each island on F.Cu and leaves its via dangling.
+Fixtures in tests/fixtures/locked_via_continuation/, 2-layer boards whose
+locked vias sit at the end of locked F.Cu stubs, every pad on F.Cu, so the
+shortest route joins each island on F.Cu and leaves its via dangling:
+  locked_via -- VDD: C1.1 (stub + via), U1.1, U2.1, a multipoint net whose
+                via island is a Phase 1 end; VCC: C2.1 (stub + via), U3.1, a
+                two-pad net (get_net_endpoints);
+  phase3     -- VDD: four pads, the via island reached only by a Phase 3 tap
+                that arrives from the side away from the stub, on F.Cu;
+  two_vias   -- VCC: C2.1 with two locked stubs, each ending in a locked via;
+  in_pad     -- VCC: a locked via inside the C2.1 pad, no track;
+  walled     -- VCC: the via boxed in on B.Cu by locked GND copper, so it
+                cannot be joined: the router must report the net failed.
 
-Oracle: kicad-cli DRC of route.py's output -- no via_dangling and no
-unconnected items -- plus the geometry read back from the written file: the
-locked stub and via are unchanged, and new copper of the net ends inside the
-via's barrel on B.Cu. The input's own DRC must carry the two via_dangling
-rows, or the fixture tests nothing.
+Oracle: kicad-cli DRC of route.py's output (via_dangling, unconnected items),
+the geometry read back from the written file (the locked stub and via
+unchanged, new copper ending inside each via's barrel on B.Cu), and for the
+walled board the router's --json-out failure lists, which must name the net
+KiCad flags. The input's own DRC must carry the dangling vias, or a fixture
+tests nothing.
 
     python3 tests/test_locked_via_continuation.py
 """
@@ -39,9 +46,18 @@ from kicad_parser import parse_kicad_pcb  # noqa: E402
 from kicad_oracle import find_kicad_cli  # noqa: E402
 from run_utils import tool, evidence  # noqa: E402
 
-FIXTURE = os.path.join(TESTS_DIR, 'fixtures', 'locked_via_continuation',
-                       'locked_via.kicad_pcb')
-LOCKED = {'VDD': ((5.0, 10.0), (5.0, 8.0)), 'VCC': ((5.0, 4.0), (5.0, 2.0))}
+FIXTURES = os.path.join(TESTS_DIR, 'fixtures', 'locked_via_continuation')
+#: board -> (nets routed, {net: [(stub start, locked via), ...]}, joinable)
+CASES = {
+    'locked_via': (['VDD', 'VCC'],
+                   {'VDD': [((5.0, 10.0), (5.0, 8.0))],
+                    'VCC': [((5.0, 4.0), (5.0, 2.0))]}, True),
+    'phase3': (['VDD'], {'VDD': [((27.0, 13.0), (27.0, 16.0))]}, True),
+    'two_vias': (['VCC'], {'VCC': [((5.0, 8.0), (5.0, 5.0)),
+                                   ((5.0, 8.0), (5.0, 11.0))]}, True),
+    'in_pad': (['VCC'], {'VCC': [(None, (5.0, 8.0))]}, True),
+    'walled': (['VCC'], {'VCC': [((5.0, 8.0), (5.0, 4.0))]}, False),
+}
 FAILS = []
 
 
@@ -61,6 +77,76 @@ def drc(cli, board, report):
     return dangling, len(rep.get('unconnected_items') or ())
 
 
+def failed_nets(summary):
+    return (set(summary.get('failed_single') or ())
+            | set(summary.get('open_single') or ())
+            | {d['net_name'] for d in summary.get('failed_multipoint') or ()})
+
+
+def run_case(cli, work, name, nets, held, joinable):
+    print(f'{name}:')
+    src = os.path.join(work, f'{name}.kicad_pcb')
+    shutil.copy(os.path.join(FIXTURES, f'{name}.kicad_pcb'), src)
+    shutil.copy(os.path.join(FIXTURES, f'{name}.kicad_pro'),
+                os.path.join(work, f'{name}.kicad_pro'))
+    expected = sorted(f'Via [{net}] on F.Cu - B.Cu'
+                      for net, vias in held.items() for _ in vias)
+    dangling, _ = drc(cli, src, os.path.join(work, f'{name}_in.json'))
+    check(f'{name}: the input carries every locked via dangling',
+          dangling == expected, f'{dangling}')
+
+    out = os.path.join(work, f'{name}_routed.kicad_pcb')
+    summary_path = os.path.join(work, f'{name}_summary.json')
+    r = subprocess.run([sys.executable, tool('route.py'), src, out,
+                        '--nets', *nets, '--json-out', summary_path],
+                       cwd=ROOT, capture_output=True, text=True)
+    check(f'{name}: route.py exits 0', r.returncode == 0,
+          f'exit {r.returncode}: {(r.stdout + r.stderr)[-1500:]}' if r.returncode else '')
+    if r.returncode:
+        return r.stdout
+    dangling, unconnected = drc(cli, out, os.path.join(work, f'{name}_out.json'))
+    with open(evidence(summary_path, 'route.py --json-out'), encoding='utf-8') as f:
+        failed = failed_nets(json.load(f))
+    if joinable:
+        check(f'{name}: KiCad flags no via_dangling on the routed board',
+              not dangling, f'{dangling}')
+        check(f'{name}: KiCad reports no unconnected items', unconnected == 0,
+              f'{unconnected}')
+        check(f'{name}: the router reports every net routed', not failed,
+              f'{sorted(failed)}')
+    else:
+        check(f'{name}: KiCad still flags the walled via', dangling == expected,
+              f'{dangling}')
+        check(f'{name}: the router reports the net KiCad flags as failed',
+              failed == set(held), f'{sorted(failed)}')
+
+    pcb = parse_kicad_pcb(out)
+    names = {nid: n.name for nid, n in pcb.nets.items()}
+    for net, vias in held.items():
+        stubs = {frozenset(((s.start_x, s.start_y), (s.end_x, s.end_y)))
+                 for s in pcb.segments
+                 if names.get(s.net_id) == net and s.locked and s.layer == 'F.Cu'}
+        locked = {(v.x, v.y) for v in pcb.vias
+                  if names.get(v.net_id) == net and v.locked and v.size == 0.6}
+        for start, at in vias:
+            if start is not None:
+                check(f'{name}: {net}: the locked stub to {at} is unchanged',
+                      frozenset((start, at)) in stubs, f'{sorted(stubs, key=str)}')
+            check(f'{name}: {net}: the locked via at {at} is unchanged',
+                  at in locked, f'{sorted(locked)}')
+            if not joinable:
+                continue
+            joins = [s for s in pcb.segments
+                     if names.get(s.net_id) == net and not s.locked
+                     and s.layer == 'B.Cu'
+                     and min(math.hypot(x - at[0], y - at[1])
+                             for x, y in ((s.start_x, s.start_y), (s.end_x, s.end_y)))
+                     < 0.3]
+            check(f'{name}: {net}: new copper ends in the barrel at {at} on B.Cu',
+                  bool(joins))
+    return r.stdout
+
+
 def main():
     cli = find_kicad_cli(warn=False)
     if not cli:
@@ -68,51 +154,11 @@ def main():
         return 1
     work = tempfile.mkdtemp(prefix='locked_via_')
     try:
-        src = os.path.join(work, 'locked_via.kicad_pcb')
-        shutil.copy(FIXTURE, src)
-        shutil.copy(FIXTURE[:-len('.kicad_pcb')] + '.kicad_pro',
-                    os.path.join(work, 'locked_via.kicad_pro'))
-        dangling, _ = drc(cli, src, os.path.join(work, 'in.json'))
-        check('the input carries both locked vias dangling',
-              dangling == ['Via [VCC] on F.Cu - B.Cu', 'Via [VDD] on F.Cu - B.Cu'],
-              f'{dangling}')
-
-        out = os.path.join(work, 'routed.kicad_pcb')
-        r = subprocess.run([sys.executable, tool('route.py'), src, out,
-                            '--nets', 'VDD', 'VCC'],
-                           cwd=ROOT, capture_output=True, text=True)
-        check('route.py exits 0', r.returncode == 0,
-              f'exit {r.returncode}: {(r.stdout + r.stderr)[-1500:]}' if r.returncode else '')
-        if r.returncode:
-            return 1
-        dangling, unconnected = drc(cli, out, os.path.join(work, 'out.json'))
-        check('KiCad flags no via_dangling on the routed board', not dangling,
-              f'{dangling}')
-        check('KiCad reports no unconnected items', unconnected == 0,
-              f'{unconnected}')
-
-        pcb = parse_kicad_pcb(out)
-        names = {nid: n.name for nid, n in pcb.nets.items()}
-        for net, (pad, via_at) in LOCKED.items():
-            stubs = [s for s in pcb.segments if names.get(s.net_id) == net and s.locked]
-            vias = [v for v in pcb.vias if names.get(v.net_id) == net and v.locked]
-            check(f'{net}: the locked stub is unchanged',
-                  len(stubs) == 1 and stubs[0].layer == 'F.Cu'
-                  and {(stubs[0].start_x, stubs[0].start_y),
-                       (stubs[0].end_x, stubs[0].end_y)} == {pad, via_at},
-                  f'{[(s.start_x, s.start_y, s.end_x, s.end_y, s.layer) for s in stubs]}')
-            check(f'{net}: the locked via is unchanged',
-                  len(vias) == 1 and (vias[0].x, vias[0].y) == via_at
-                  and vias[0].size == 0.6,
-                  f'{[(v.x, v.y, v.size) for v in vias]}')
-            radius = 0.3
-            joins = [s for s in pcb.segments
-                     if names.get(s.net_id) == net and not s.locked and s.layer == 'B.Cu'
-                     and min(math.hypot(x - via_at[0], y - via_at[1])
-                             for x, y in ((s.start_x, s.start_y), (s.end_x, s.end_y)))
-                     < radius]
-            check(f'{net}: new copper ends in the locked via barrel on B.Cu',
-                  bool(joins))
+        logs = {name: run_case(cli, work, name, *spec)
+                for name, spec in CASES.items()}
+        check('phase3: the via island is the target of a Phase 3 tap',
+              'Multi-point net Phase 3' in logs['phase3']
+              and 'target=(27.00, 16.00)' in logs['phase3'])
     finally:
         shutil.rmtree(work, ignore_errors=True)
     print()
