@@ -1317,6 +1317,13 @@ def routable(items) -> list:
     return [x for x in items if not getattr(x, 'sense', '')]
 
 
+def has_locked_via(pcb_data: PCBData, net_id: int) -> bool:
+    """True when the net has a KiCad-locked via (unjoined_locked_vias' cheap
+    first test)."""
+    return any(v.net_id == net_id and getattr(v, 'locked', False)
+               for v in pcb_data.vias)
+
+
 def unjoined_locked_vias(pcb_data: PCBData, net_id: int,
                          layers) -> List[Tuple[Via, List[str]]]:
     """The net's KiCad-locked vias that its copper reaches on ONE layer only
@@ -1465,6 +1472,8 @@ def _land_at_unjoined_vias(pcb_data: PCBData, net_id: int,
     """`sources` / `targets` with each side that lies on the island of an
     unjoined locked via (unjoined_locked_vias) replaced by that via's rows
     on its free layers: the route then joins the island through the via."""
+    if not has_locked_via(pcb_data, net_id):
+        return sources, targets
     held = unjoined_locked_vias(pcb_data, net_id, config.routable_layers())
     if not held:
         return sources, targets

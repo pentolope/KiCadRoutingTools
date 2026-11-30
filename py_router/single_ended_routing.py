@@ -4993,9 +4993,9 @@ def _unjoined_via_blocks(pcb_data, net_id, config, cells):
     that `cells` holds on a free layer, the via's cell on every other layer.
     The via is a free layer change, so without them a route from the via
     leaves it on the layer its copper already joins and it still dangles."""
-    from connectivity import unjoined_locked_vias
+    from connectivity import has_locked_via, unjoined_locked_vias
     rows = []
-    if pcb_data is not None:
+    if pcb_data is not None and has_locked_via(pcb_data, net_id):
         ends = {(c[0], c[1], c[2]) for c in cells}
         coord = GridCoord(config.grid_step)
         index = {name: i for i, name in enumerate(config.layers)}
@@ -5683,7 +5683,9 @@ def _unjoined_via_cells(pcb_data, net_id, config, coord, layer_names,
     the via's cells on the routable layers nothing reaches yet. They replace
     the island's launch and landing cells and its terminal's, so the edge that
     joins the island joins it through the via."""
-    from connectivity import unjoined_locked_vias
+    from connectivity import has_locked_via, unjoined_locked_vias
+    if not has_locked_via(pcb_data, net_id):
+        return {}
     free = {id(v): layers for v, layers in unjoined_locked_vias(
         pcb_data, net_id, config.routable_layers())}
     if not free:
