@@ -294,7 +294,54 @@ def derive_layer_bans(rules, pcb_data) -> List[dict]:
                          f"net(s) route no track on "
                          f"{', '.join(layers_hit) or 'any layer'}")
         rule.router_unhonoured = disallow_router_reason(tokens, {'track'})
+    _honour_one_layer_via_bans(rules, out, copper, nets, pcb_data)
     return out
+
+
+def _honour_one_layer_via_bans(rules, bans, copper, nets, pcb_data) -> None:
+    """A through via has copper on every layer, and route.py and route_diff.py
+    never end one on a layer a net's track bans forbid (the Rust router's
+    forbidden layer cost), so a net the bans leave ONE copper layer is routed
+    with no new via. A `disallow via` / `through_via` rule, or a `via_count
+    (max 0)` one, whose every bound net is such a net and carries no via on
+    the board the step reads is honoured by those steps; one binding a net
+    with two or more layers left, or a net that already has a via, is NOT."""
+    from design_rules import _rule_matches, disallow_router_reason
+    banned: Dict[str, set] = {}
+    for ko in bans:
+        for name in ko['nets']:
+            banned.setdefault(name, set()).update(ko['layers'])
+    one = {nid for nid, name in nets.items()
+           if sum(1 for l in copper if l not in banned.get(name, ())) == 1}
+    names = frozenset(nets.values())
+    vias_on = {v.net_id for v in getattr(pcb_data, 'vias', None) or ()}
+    for rule in rules.rules:
+        if rule.unsupported or getattr(rule, 'area_condition', None) is not None:
+            continue
+        tokens = set((rule.constraints.get('disallow') or {}).get('disallow', ()))
+        via = tokens & {'via', 'through_via'}
+        count = rule.constraints.get('via_count') or {}
+        zero = count.get('max') is not None and count['max'] <= 0 and not count.get('min')
+        if not via and not zero:
+            continue
+        ctx = ('disallow' if via else 'via_count', names)
+        hit = [nid for nid in nets
+               if any(_rule_matches(rule, rules.item_for_net(nid, 'via', None, layers=frozenset(copper),
+                                                              via_type='through'),
+                                    None, l, copper, ctx) for l in copper)]
+        if not hit or any(nid not in one for nid in hit):
+            continue
+        carrying = sorted(nets[nid] for nid in hit if nid in vias_on)
+        if carrying:
+            rule.router_unhonoured = (f"{'disallow via' if via else 'via_count (max 0)'}: "
+                                      f"{', '.join(carrying)} already carry a via on the "
+                                      f"board this step routes")
+            continue
+        said = f"{len(hit)} net(s) the track bans leave one layer route no via"
+        rule.honoured = f"{rule.honoured}; {said}" if rule.honoured else f"honoured as one-layer nets: {said}"
+        if via:
+            rule.router_unhonoured = disallow_router_reason(
+                tokens, via | ({'track'} if 'track' in tokens else set()))
 
 
 def planar_nets(pcb_data, board_path: Optional[str] = None) -> Dict[int, dict]:
@@ -347,6 +394,53 @@ def planar_nets(pcb_data, board_path: Optional[str] = None) -> Dict[int, dict]:
         rules = sorted(ban_rules[name]) + [why]
         out[nid] = {'name': name, 'layer': left[0], 'rules': sorted(set(rules))}
     return out
+
+
+def restricted_nets(pcb_data, board_path: Optional[str] = None) -> Dict[str, dict]:
+    """The nets the board's `.kicad_dru` keeps off a copper layer (the track
+    bans `derive_layer_bans` derives) or forbids a through via (`disallow via`
+    / `through_via`, or `via_count (max 0)`): {net name: {'layers': the
+    layers its tracks are kept off, 'via': whether its through via is
+    forbidden, 'rules': the rules that bind it}}, {} on a board with no rules
+    file. The fanout steps route by none of them, so autoroute leaves such a
+    net to the route steps, which do."""
+    path = board_path or getattr(pcb_data, 'source_path', '') or ''
+    if not path or not os.path.isfile(os.path.splitext(path)[0] + '.kicad_dru'):
+        return {}
+    import io
+    from design_rules import DesignRules
+    with contextlib.redirect_stdout(io.StringIO()):
+        dr = DesignRules.from_project(pcb_data, path)
+    if not any('disallow' in r.constraints or 'via_count' in r.constraints
+               for r in dr.rules):
+        return {}
+    copper = list(getattr(pcb_data.board_info, 'copper_layers', None)
+                  or dr.copper_layers or [])
+    out: Dict[str, dict] = {}
+
+    def entry(name):
+        return out.setdefault(name, {'layers': set(), 'via': False, 'rules': set()})
+    for ko in derive_layer_bans(dr, pcb_data):
+        for name in ko['nets']:
+            entry(name)['layers'] |= ko['layers']
+            entry(name)['rules'].add(ko['rule'])
+    for nid, net in pcb_data.nets.items():
+        name = getattr(net, 'name', '')
+        if not nid or not name:
+            continue
+        ban = dr.via_disallow_rule(nid, 'through', copper)
+        vc = dr.resolve('via_count', dr.item_for_net(nid, 'via', via_type='through'),
+                        None, None)
+        if ban is not None:
+            why = ban.name
+        elif vc.max is not None and vc.max <= 0:
+            why = vc.source.replace('rule ', '').strip('"')
+        else:
+            continue
+        entry(name)['via'] = True
+        entry(name)['rules'].add(why)
+    return {name: {'layers': [l for l in copper if l in e['layers']], 'via': e['via'],
+                   'rules': sorted(e['rules'])} for name, e in sorted(out.items())}
 
 
 def config_for_nets(pcb_data, net_ids: Iterable[int], config):
