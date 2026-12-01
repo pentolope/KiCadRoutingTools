@@ -678,14 +678,18 @@ def analyze(board, finish=False, plane_cost=PLANE_LAYER_COST, caller_power=(),
             unnamed.append(n)
     # The nets the board's rules keep off a layer or forbid a via: no fanout
     # step routes by those rules, so the route steps, which do, route them.
+    # The fanouts are kept off each by a pattern that selects it, whether or
+    # not it selects another net too: fanning out fewer nets breaks no rule.
     from net_keepouts import restricted_nets
-    restricted = {n: r for n, r in restricted_nets(pcb, board).items()
-                  if n in set(scope if scope is not None else names)}
-    for n in restricted:
-        if _selects_exactly(_glob(n), n, names):
-            globs.setdefault(n, _glob(n))
-        elif n not in unnamed:
-            unnamed.append(n)
+    from net_queries import net_pattern_matches
+    restricted = {}
+    for n, r in restricted_nets(pcb, board).items():
+        if n not in set(scope if scope is not None else names):
+            continue
+        if not net_pattern_matches(n, _glob(n)):
+            raise Refused(f"no pattern selects {n}, which the board's rules keep off "
+                          f"a layer or a via, to keep it out of the fanout steps")
+        restricted[n] = {'layers': r['layers'], 'via': r['via'], 'pattern': _glob(n)}
     targets = _impedance_targets(pcb, impedance, steps_scope, pairs, names, finish,
                                  track, max(0.1, clearance)) if impedance else {}
     for n in targets:
@@ -742,9 +746,8 @@ def analyze(board, finish=False, plane_cost=PLANE_LAYER_COST, caller_power=(),
                                        else False for n in steps_scope)
     if cap_net_classes:
         out['cap_net_classes'] = True
-    if any(n in globs for n in restricted):
-        out['restricted_nets'] = {n: {'layers': r['layers'], 'via': r['via']}
-                                  for n, r in restricted.items() if n in globs}
+    if restricted:
+        out['restricted_nets'] = restricted
     if caller_costs is not None:
         out['caller_layer_costs'] = list(layer_costs)
     if via_cost is not None:
@@ -1503,8 +1506,8 @@ def run_plan(board, output, a, work, finish=False, effort_factor=2.0, route_json
     # own (an outer) layer, and both lay vias
     restricted = {n: r for n, r in (a.get('restricted_nets') or {}).items()
                   if n not in a['plane_nets']}
-    bga_excl = excl + [f"!{a['globs'][n]}" for n in restricted]
-    excl = excl + [f"!{a['globs'][n]}" for n, r in restricted.items()
+    bga_excl = excl + [f"!{r['pattern']}" for r in restricted.values()]
+    excl = excl + [f"!{r['pattern']}" for r in restricted.values()
                    if r['via'] or {L[0], L[-1]} & set(r['layers'])]
     scope = _scope_args(a)
     fanned = False

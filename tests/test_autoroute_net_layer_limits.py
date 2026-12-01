@@ -10,10 +10,13 @@ a via.
    and no B.Cu track, and every net is connected; the route step reports
    the via rule honoured (LIM is left one layer, where no via ends).
 2. The via rule alone, no track ban: LIM keeps both layers, so the route
-   step reports the via rule NOT honoured.
+   step reports the via rule NOT honoured; and with both rules on a board
+   where LIM already carries a via, the route step reports it NOT honoured
+   either, naming LIM.
 3. `net_keepouts.restricted_nets` reads LIM's banned layer, its via ban and
-   both rules; analyze() states LIM in `restricted_nets`, with a pattern
-   that selects it alone.
+   both rules; analyze() states LIM in `restricted_nets` with the pattern
+   that keeps the fanouts off it, also when that pattern selects the net
+   LI/ too (no pattern selects LIM alone).
 4. The fanout steps, for an analysis naming a net banned from an outer
    layer, one banned from an inner layer only and one with no via: every
    qfn_fanout rung excludes the outer and the no-via net and keeps the
@@ -49,13 +52,18 @@ def expect(cond, what):
         FAILS.append(what)
 
 
-def board(tmp, *rules):
+def board(tmp, *rules, via=False, sibling=False):
     b = RoutingBoard(40, 30)
     b.pad('A1', 5, 8, 'LIM')
     b.pad('A2', 35, 8, 'LIM')
     b.pad('B1', 5, 12, 'FREE')
     b.pad('B2', 35, 12, 'FREE')
     b.pad('W1', 20, 12.75, '', sx=2, sy=24.5)
+    if via:
+        b.via(10, 4, 'LIM')
+    if sibling:
+        b.pad('C1', 30, 27, 'LI/')
+        b.pad('C2', 34, 27, 'LI/')
     path = write_board(b.text(), os.path.join(tmp, 'board.kicad_pcb'))
     default = {'name': 'Default', 'clearance': 0.15, 'track_width': 0.15,
                'via_diameter': 0.6, 'via_drill': 0.3, 'priority': 2147483647}
@@ -73,8 +81,8 @@ def board(tmp, *rules):
     return path, fab
 
 
-def route(tmp, *rules):
-    src, fab = board(tmp, *rules)
+def route(tmp, *rules, via=False):
+    src, fab = board(tmp, *rules, via=via)
     out = os.path.join(tmp, 'routed.kicad_pcb')
     r = check([sys.executable, '-X', 'utf8', SCRIPT, src, out, '--fab-overrides', fab],
               accept=True)
@@ -126,6 +134,12 @@ def test_via_rule_alone(tmp):
     lines = rule_lines(logs, 'lim_vias')
     expect(lines and all('NOT honoured' in l for l in lines),
            f"the route step does not claim the via rule: {lines}")
+    os.makedirs(os.path.join(tmp, 'via'))
+    _pcb, _s, logs = route(os.path.join(tmp, 'via'), TRACK_BAN, VIA_BAN, via=True)
+    lines = rule_lines(logs, 'lim_vias')
+    expect(lines and all("NOT honoured (disallow via: LIM already carry a via" in l
+                         for l in lines),
+           f"LIM already has a via: the route step does not claim the via rule: {lines}")
     assert len(FAILS) == n, FAILS[n:]
 
 
@@ -138,12 +152,18 @@ def test_restricted(tmp):
     expect(got == {'LIM': {'layers': ['B.Cu'], 'via': True,
                            'rules': ['lim_layers', 'lim_vias']}},
            f"LIM's banned layer, its via ban and both rules ({got})")
+    want = {'LIM': {'layers': ['B.Cu'], 'via': True, 'pattern': 'LI[M/]'}}
     a = AP.analyze(src)
-    expect(a.get('restricted_nets') == {'LIM': {'layers': ['B.Cu'], 'via': True}},
+    expect(a.get('restricted_nets') == want,
            f"the analysis states LIM restricted ({a.get('restricted_nets')})")
-    names = {n.name for n in parse_kicad_pcb(src).nets.values() if n.name}
-    expect(AP._selects_exactly(a['globs'].get('LIM', ''), 'LIM', sorted(names)),
-           f"a pattern selects LIM alone ({a['globs'].get('LIM')})")
+    os.makedirs(os.path.join(tmp, 'sibling'))
+    src, _fab = board(os.path.join(tmp, 'sibling'), TRACK_BAN, VIA_BAN, sibling=True)
+    names = sorted(n.name for n in parse_kicad_pcb(src).nets.values() if n.name)
+    a = AP.analyze(src)
+    expect(not AP._selects_exactly('LI[M/]', 'LIM', names)
+           and a.get('restricted_nets') == want,
+           f"beside LI/, which LI[M/] selects too, LIM is still restricted "
+           f"({a.get('restricted_nets')})")
     assert len(FAILS) == n, FAILS[n:]
 
 
@@ -184,12 +204,13 @@ def test_fanout_exclusions(tmp):
              planes=[('GND', 'In1.Cu')], plane_nets=['GND'], power_nets=['GND'],
              layer_costs=[1.0, -1.0, 1.0, 1.0], grid=0.05, congested=False, n_nets=10,
              pair_nets=[],
-             globs={'GND': 'GN[D/]', 'OUTER': 'OUTE[R/]', 'INNER': 'INNE[R/]',
-                    'NOVIA': 'NOVI[A/]'},
+             globs={'GND': 'GN[D/]'},
              parts=[('U1', 'qfn', 0.5), ('U2', 'bga', 0.8)],
-             restricted_nets={'OUTER': {'layers': ['B.Cu'], 'via': False},
-                              'INNER': {'layers': ['In1.Cu', 'In2.Cu'], 'via': False},
-                              'NOVIA': {'layers': [], 'via': True}})
+             restricted_nets={'OUTER': {'layers': ['B.Cu'], 'via': False,
+                                        'pattern': 'OUTE[R/]'},
+                              'INNER': {'layers': ['In1.Cu', 'In2.Cu'], 'via': False,
+                                        'pattern': 'INNE[R/]'},
+                              'NOVIA': {'layers': [], 'via': True, 'pattern': 'NOVI[A/]'}})
     ch = Recorder()
     orig = AP.Chain
     AP.Chain = lambda *args, **kw: ch

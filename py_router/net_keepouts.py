@@ -294,17 +294,18 @@ def derive_layer_bans(rules, pcb_data) -> List[dict]:
                          f"net(s) route no track on "
                          f"{', '.join(layers_hit) or 'any layer'}")
         rule.router_unhonoured = disallow_router_reason(tokens, {'track'})
-    _honour_one_layer_via_bans(rules, out, copper, nets)
+    _honour_one_layer_via_bans(rules, out, copper, nets, pcb_data)
     return out
 
 
-def _honour_one_layer_via_bans(rules, bans, copper, nets) -> None:
+def _honour_one_layer_via_bans(rules, bans, copper, nets, pcb_data) -> None:
     """A through via has copper on every layer, and route.py and route_diff.py
     never end one on a layer a net's track bans forbid (the Rust router's
     forbidden layer cost), so a net the bans leave ONE copper layer is routed
-    with no via. A `disallow via` / `through_via` rule, or a `via_count (max
-    0)` one, whose every bound net is such a net is honoured by those steps;
-    one binding a net with two or more layers left stays NOT honoured."""
+    with no new via. A `disallow via` / `through_via` rule, or a `via_count
+    (max 0)` one, whose every bound net is such a net and carries no via on
+    the board the step reads is honoured by those steps; one binding a net
+    with two or more layers left, or a net that already has a via, is NOT."""
     from design_rules import _rule_matches, disallow_router_reason
     banned: Dict[str, set] = {}
     for ko in bans:
@@ -313,6 +314,7 @@ def _honour_one_layer_via_bans(rules, bans, copper, nets) -> None:
     one = {nid for nid, name in nets.items()
            if sum(1 for l in copper if l not in banned.get(name, ())) == 1}
     names = frozenset(nets.values())
+    vias_on = {v.net_id for v in getattr(pcb_data, 'vias', None) or ()}
     for rule in rules.rules:
         if rule.unsupported or getattr(rule, 'area_condition', None) is not None:
             continue
@@ -328,6 +330,12 @@ def _honour_one_layer_via_bans(rules, bans, copper, nets) -> None:
                                                               via_type='through'),
                                     None, l, copper, ctx) for l in copper)]
         if not hit or any(nid not in one for nid in hit):
+            continue
+        carrying = sorted(nets[nid] for nid in hit if nid in vias_on)
+        if carrying:
+            rule.router_unhonoured = (f"{'disallow via' if via else 'via_count (max 0)'}: "
+                                      f"{', '.join(carrying)} already carry a via on the "
+                                      f"board this step routes")
             continue
         said = f"{len(hit)} net(s) the track bans leave one layer route no via"
         rule.honoured = f"{rule.honoured}; {said}" if rule.honoured else f"honoured as one-layer nets: {said}"
