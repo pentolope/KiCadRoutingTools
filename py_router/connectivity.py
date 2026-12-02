@@ -1568,8 +1568,15 @@ def _land_at_unjoined_vias(pcb_data: PCBData, net_id: int,
 
 
 def get_net_endpoints(pcb_data: PCBData, net_id: int, config: GridRouteConfig,
-                      use_stub_free_ends: bool = False) -> Tuple[List, List, str]:
+                      use_stub_free_ends: bool = False,
+                      land_at_locked_vias: bool = False) -> Tuple[List, List, str]:
     """Deterministic wrapper: sort the endpoint lists by POSITION.
+
+    `land_at_locked_vias` (the route's own call only) replaces a side lying on
+    an unjoined locked via's island with the via on its free layers
+    (_land_at_unjoined_vias). Every other caller -- the layer-swap pre-pass,
+    the plan, the diagnostics -- reads the island on every layer it reaches:
+    the via already takes it across, so it needs no new one.
 
     The candidate lists are built by walking pcb_data.segments / pads, so their
     ORDER follows the order copper happens to sit in the board. Consumers take
@@ -1599,7 +1606,7 @@ def get_net_endpoints(pcb_data: PCBData, net_id: int, config: GridRouteConfig,
     """
     sources, targets, err = _get_net_endpoints_ordered(
         pcb_data, net_id, config, use_stub_free_ends)
-    if sources and targets and not use_stub_free_ends:
+    if sources and targets and land_at_locked_vias and not use_stub_free_ends:
         sources, targets = _land_at_unjoined_vias(pcb_data, net_id, config,
                                                   sources, targets)
     if sources:
