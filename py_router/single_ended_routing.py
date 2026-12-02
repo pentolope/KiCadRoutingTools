@@ -3155,7 +3155,8 @@ def _route_net_with_obstacles_impl(pcb_data: PCBData, net_id: int, config: GridR
             list(targets_override))
         error = None
     else:
-        sources, targets, error = get_net_endpoints(pcb_data, net_id, config)
+        sources, targets, error = get_net_endpoints(pcb_data, net_id, config,
+                                                    land_at_locked_vias=True)
     if error:
         print(f"  {error}")
         return None
