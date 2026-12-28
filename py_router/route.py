@@ -884,9 +884,29 @@ def _final_regrade(pcb_data, output_file: str, return_results: bool,
             grades.pop(n)
             continue
         _worse.append(n)
+    # A locked via the net's copper reaches on one layer only is KiCad's
+    # via_dangling, and no pass may remove it: the net is not finished.
+    from connectivity import has_locked_via, unjoined_locked_vias
+    _copper = list(getattr(board.board_info, 'copper_layers', None)
+                   or ['F.Cu', 'B.Cu'])
+    _unjoined = {}
+    for _n in sorted(grades):
+        _nid = id_of.get(_n)
+        if _nid is None or not has_locked_via(board, _nid):
+            continue
+        _held = unjoined_locked_vias(board, _nid, _copper)
+        if _held:
+            _unjoined[_n] = [[round(v.x, 4), round(v.y, 4)] for v, _f in _held]
+            grades[_n]['broken'] = True
     record = regrade_record(list(_SUMMARY_SINK), grades, routing_scope,
                             board=label, seconds=_t1069.time() - _t0,
                             disturbed_only=_worse)
+    if _unjoined:
+        record['unjoined_locked_vias'] = _unjoined
+        print(f"  {RED}Locked via(s) joined on one layer only (KiCad "
+              f"via_dangling), so the net is not finished: "
+              + '; '.join(f"{_n} at {', '.join(f'({x:g}, {y:g})' for x, y in _p)}"
+                          for _n, _p in _unjoined.items())[:600] + RESET)
     record['graded_nets'] = len(graded)
     if _exact_open:
         record['exact_open'] = {n: s for n, (_g, s) in _exact_open.items()}

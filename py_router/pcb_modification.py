@@ -4821,7 +4821,7 @@ def neck_wide_segments_grazing_pads(results, pcb_data, config) -> int:
 
 def _prune_net_cycles(net_id: int, net_segs: List[Segment], net_vias, net_pads,
                       fgrid, fcell: float, fmax_rad: float, clearance: float,
-                      protected_ids=None):
+                      protected_ids=None, copper_layers=None):
     """Reduce one net's routed copper to a spanning tree (forest if split).
 
     Builds a spanning tree by union-find over the segments, so every segment that
@@ -5004,8 +5004,59 @@ def _prune_net_cycles(net_id: int, net_segs: List[Segment], net_vias, net_pads,
                 out.add(i)
         return out
 
+    # A locked via no pass may remove is finished only when two layers reach it
+    # (KiCad's via_dangling): a loop that runs through one is not redundant.
+    _locked_vias = [v for v in (net_vias or []) if getattr(v, 'locked', False)]
+    _copper = list(copper_layers or sorted(
+        {s.layer for s in net_segs}
+        | {ly for v in _locked_vias for ly in (getattr(v, 'layers', None) or ())}))
+
+    def tails_trimmed(seglist):
+        """`seglist` after the dead-end sweep: a segment with an end that
+        touches no other segment, via or pad goes, until none is left."""
+        from check_connected import _point_in_pad
+        segs = list(seglist)
+        while True:
+            drop = None
+            for s in segs:
+                if _locked(s):
+                    continue
+                for x, y in ((s.start_x, s.start_y), (s.end_x, s.end_y)):
+                    if any(o is not s and o.layer == s.layer
+                           and point_on_segment(x, y, o.start_x, o.start_y,
+                                                o.end_x, o.end_y, tol)
+                           for o in segs):
+                        continue
+                    if any(math.hypot(v.x - x, v.y - y)
+                           < (getattr(v, 'size', 0.6) or 0.6) / 2.0
+                           for v in (net_vias or [])):
+                        continue
+                    if any(_point_in_pad(x, y, p) for p in (net_pads or [])
+                           if s.layer in (p.layers or ())
+                           or any('*' in ly for ly in (p.layers or ()))):
+                        continue
+                    drop = s
+                    break
+                if drop is not None:
+                    break
+            if drop is None:
+                return segs
+            segs = [o for o in segs if o is not drop]
+
+    def joined_locked(seglist):
+        from check_weird import via_support_parts
+        seglist = tails_trimmed(seglist)
+        out = set()
+        for i, v in enumerate(_locked_vias):
+            span, fixed, by_seg = via_support_parts(v, seglist, net_pads or [],
+                                                    [], _copper)
+            if len(set(fixed) | set(by_seg.values())) >= 2 or len(span) < 2:
+                out.add(i)
+        return out
+
     cur = list(net_segs)
     cur_supported = supported_vias(cur)
+    cur_joined = joined_locked(cur) if _locked_vias else set()
     safe_removed = []
     for s in ticking(sorted(removed, key=lambda s: (not grazes(s),
                             -math.hypot(s.end_x - s.start_x, s.end_y - s.start_y)))):
@@ -5023,8 +5074,12 @@ def _prune_net_cycles(net_id: int, net_segs: List[Segment], net_vias, net_pads,
         trial_supported = supported_vias(trial)
         if trial_supported < cur_supported:
             continue
+        trial_joined = joined_locked(trial) if _locked_vias else set()
+        if trial_joined < cur_joined:
+            continue
         cur = trial
         cur_supported = trial_supported
+        cur_joined = trial_joined
         safe_removed.append(s)
     return cur, safe_removed
 
@@ -5111,7 +5166,9 @@ def prune_redundant_cycles(results, pcb_data: PCBData, scope_net_ids=None,
                       or None)
         kept, removed = _prune_net_cycles(net_id, net_segs, net_vias,
                                           net_pads, fgrid, _FCELL, fmax_rad, clearance,
-                                          protected_ids=_protected)
+                                          protected_ids=_protected,
+                                          copper_layers=getattr(pcb_data.board_info,
+                                                                'copper_layers', None))
         # #319: never break a "loop" whose alternate path is only a soft joint.
         kept, removed = _restore_soft_joint_bridges(kept, removed, net_vias, net_pads)
         if not removed:
