@@ -467,6 +467,53 @@ def derive_part_clearance_keepouts(rules, pcb_data) -> List[dict]:
     return out
 
 
+def restricted_nets(pcb_data, board_path: Optional[str] = None) -> Dict[str, dict]:
+    """The nets the board's `.kicad_dru` keeps off a copper layer (the track
+    bans `derive_layer_bans` derives) or forbids a through via (`disallow via`
+    / `through_via`, or `via_count (max 0)`): {net name: {'layers': the
+    layers its tracks are kept off, 'via': whether its through via is
+    forbidden, 'rules': the rules that bind it}}, {} on a board with no rules
+    file. The fanout steps route by none of them, so autoroute leaves such a
+    net to the route steps, which do."""
+    path = board_path or getattr(pcb_data, 'source_path', '') or ''
+    if not path or not os.path.isfile(os.path.splitext(path)[0] + '.kicad_dru'):
+        return {}
+    import io
+    from design_rules import DesignRules
+    with contextlib.redirect_stdout(io.StringIO()):
+        dr = DesignRules.from_project(pcb_data, path)
+    if not any('disallow' in r.constraints or 'via_count' in r.constraints
+               for r in dr.rules):
+        return {}
+    copper = list(getattr(pcb_data.board_info, 'copper_layers', None)
+                  or dr.copper_layers or [])
+    out: Dict[str, dict] = {}
+
+    def entry(name):
+        return out.setdefault(name, {'layers': set(), 'via': False, 'rules': set()})
+    for ko in derive_layer_bans(dr, pcb_data):
+        for name in ko['nets']:
+            entry(name)['layers'] |= ko['layers']
+            entry(name)['rules'].add(ko['rule'])
+    for nid, net in pcb_data.nets.items():
+        name = getattr(net, 'name', '')
+        if not nid or not name:
+            continue
+        ban = dr.via_disallow_rule(nid, 'through', copper)
+        vc = dr.resolve('via_count', dr.item_for_net(nid, 'via', via_type='through'),
+                        None, None)
+        if ban is not None:
+            why = ban.name
+        elif vc.max is not None and vc.max <= 0:
+            why = vc.source.replace('rule ', '').strip('"')
+        else:
+            continue
+        entry(name)['via'] = True
+        entry(name)['rules'].add(why)
+    return {name: {'layers': [l for l in copper if l in e['layers']], 'via': e['via'],
+                   'rules': sorted(e['rules'])} for name, e in sorted(out.items())}
+
+
 def derive_layer_bans(rules, pcb_data) -> List[dict]:
     """The track bans the board's scope-evaluable `disallow` rules define
     (#1527): `(rule "hs_layers" (constraint disallow track) (condition

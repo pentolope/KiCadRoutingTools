@@ -199,6 +199,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
+import autoroute_caller as caller  # noqa: E402
 import env_knobs  # noqa: E402
 import routing_defaults  # noqa: E402
 
@@ -936,7 +937,7 @@ def finish_rails(ch, a, board, grade):
         from protected_nets import pro_path_for_board, read_power_widths
         told = {*read_power_widths(pro_path_for_board(board)), *nodes}
         nodes += [n for n in a.get('power_nets') or () if n not in told and n in a['globs']]
-    out, _, _ = ch.run('route', ['{IN}', '{OUT}', '--rails-only', *(
+    out, _, _ = ch.run('route', ['{IN}', '{OUT}', *(['--nets', *map(_glob, a['nets'])] if a.get('nets') else []), '--rails-only', *(
         ['--power-nets', *[a['globs'][n] for n in nodes], '--power-nets-widths', *[f'{rail_width(a, n):g}' for n in nodes]] if nodes else [])],
         'rails', hold=True)
     if not out:
@@ -1068,7 +1069,7 @@ def patch_switch_nodes(ch, a, board):
 def finish_with_patches(ch, a, board, grade):
     """The finishing step (finish_rails) on BOARD with a patch on each switch node; without them where the board with both
     is not the one it ships"""
-    patched = patch_switch_nodes(ch, a, board) if a.get('switch_nodes') else board
+    patched = patch_switch_nodes(ch, a, board) if a.get('switch_nodes') and not a.get('keep_pours') else board
     out, got = finish_rails(ch, a, patched, grade)
     if patched != board and out == patched:
         ch.decide('switch_nodes', False, 'the board with the patches did not come out of the finishing step graded as well as '
@@ -1161,7 +1162,9 @@ def join_by_kicad(ch, a, board, grade):
     was where the step failed, KiCad finds no fewer or the board grades worse"""
     ch.end_step()
     links = ch.kicad_links(board)
-    nets = sorted(set(links or ()) - set(grade['open_nets'] if grade else ()))
+    if links and a.get('nets'):
+        links = {n: k for n, k in links.items() if n not in ch.outside}
+    nets = sorted(n for n in set(links or ()) - set(grade['open_nets'] if grade else ()) if n in (a.get('nets') or links))
     if not nets:
         ch.started.add('kicad_links')
         emit('AUTOROUTE_STEP', {'tag': 'kicad_links', 'tool': 'route', 'parent': None, 'state': 'skipped', 't': round(time.time(), 3),
@@ -1172,7 +1175,7 @@ def join_by_kicad(ch, a, board, grade):
     ch.cur = board
     names, wide = [_glob(n) for n in nets], [n for n in nets if n in (a.get('power_nets') or ())]
     out, _, _ = ch.run('route', [
-        '{IN}', '{OUT}', '--nets', *names, '--no-bga-zones', *_rules_args(a), '--track-width', str(a['track']),
+        '{IN}', '{OUT}', '--nets', *names, '--no-bga-zones', *_rules_args(a), '--track-width', str(a.get('route_track', a['track'])),
         '--via-size', str(a['via']), '--via-drill', str(a['drill']), '--grid-step', str(a['grid']),
         *(['--class-track-widths'] if a.get('board_rules') else []),
         *(['--power-nets', *[_glob(n) for n in wide], '--power-nets-widths', *[f'{rail_width(a, n):g}' for n in wide]] if wide else []),
@@ -1380,12 +1383,16 @@ def pair_step_sizes(board, board_rules=False):
 
 
 def analyze(board, finish=False, plane_cost=PLANE_LAYER_COST, board_rules=False,
-            floor_first=False, keep_placement=False, bus_step=None, lengths=True):
+            floor_first=False, keep_placement=False, bus_step=None, lengths=True, keep_pours=False,
+            fine_track=False):
     """The board read for the chain. BUS_STEP (None: routing_defaults.BUS_STEP,
     the --bus-step default) asks the bus step for the board's buses (step 2a);
     off, the analysis carries no bus record and the plan no bus step. LENGTHS
     asks for the groups of nets the last step 'lengths' is to match, and where
-    there are none the analysis and the plan have no word of it either."""
+    there are none the analysis and the plan have no word of it either. KEEP_POURS:
+    the planes are the board's own pours, as for a board --finish takes. FINE_TRACK:
+    with BOARD_RULES the fan-outs and pairs draw at the Board Setup's narrowest
+    track (the caller gives the route steps theirs)."""
     if bus_step is None:
         bus_step = routing_defaults.BUS_STEP
     from kicad_parser import parse_kicad_pcb, pour_zones
@@ -1433,6 +1440,8 @@ def analyze(board, finish=False, plane_cost=PLANE_LAYER_COST, board_rules=False,
         clearance, track, via, drill = br['clearance'], br['track'], br['via'], br['drill']
         fine_via, fine_drill = via, drill
         pair_gap, pair_width = br['pair_gap'], br['pair_width']
+        if fine_track:
+            track = min(track, max(_num((rules.get('constraints') or {}).get('min_track_width') or 0), floor['track']))
         rungs = [dict(name='board', clearance=clearance, track=track)]
     # The board's own rules file binds every copper the chain lays: every size
     # rung -- the first, which every step starts at, and the narrower ones it
@@ -1502,7 +1511,7 @@ def analyze(board, finish=False, plane_cost=PLANE_LAYER_COST, board_rules=False,
     power_nets = plane_nets + [n for n, _ in supplies if n not in plane_nets]
     power_nets += [n for n, _ in gnd if n not in power_nets]
 
-    if finish:
+    if finish or keep_pours:
         # The board's own pours: their nets are power nets, and an INNER
         # layer carrying one is a plane the signals should keep off. Teardrops
         # are zones too, but routing output on a signal net, not a pour.
@@ -1624,8 +1633,8 @@ def analyze(board, finish=False, plane_cost=PLANE_LAYER_COST, board_rules=False,
                 drill=drill, fine_via=fine_via, fine_drill=fine_drill,
                 pair_gap=pair_gap, pair_width=pair_width, board_rules=bool(board_rules),
                 floor_first=bool(floor_first), bus_step=bool(bus_step), size_rungs=rungs,
-                planes=planes, kept_pours=[] if finish else keep,
-                regions=[] if finish else regions,
+                planes=planes, kept_pours=[] if finish or keep_pours else keep,
+                regions=[] if finish or keep_pours else regions,
                 plane_nets=plane_nets, power_nets=power_nets, power_widths=widths,
                 switch_nodes=switch_nodes, coil_outputs=coil_outputs, layer_costs=layer_costs, supply_layers=supply_layers,
                 parts=parts, grid=grid,
@@ -1922,6 +1931,10 @@ class ChainEvents:
     held = None                     # a step whose ending waits on its grade
 
     @property
+    def came(self):                 # {a board: the one its step was given}
+        return self.__dict__.setdefault('_came', {})
+
+    @property
     def asked_ways(self):           # {net: why no order of routing closes it, None where one may} (Chain.no_way)
         return self.__dict__.setdefault('_asked_ways', {})
 
@@ -1981,6 +1994,8 @@ class Chain(ChainEvents):
         self.finish = False         # (--finish: the last steps on a board that another chain has routed)
         self.lengths = None         # ({net: what it is out of its length group's limits} on the board to ship, once match_lengths has run on it)
         self.timing = None          # (how far from its strobe or clock the farthest net of each DDR group arrives there, memory_timing)
+        self.outside = set()        # (nets no step may route, open before the chain: autoroute_caller.open_outside)
+        self.route_json = False     # (each route step writes its --json-out beside its board)
         self.unjudged = {}          # ({net: its pour, and why no model of it could be made} of the last grade's open nets nobody could judge)
         # the chain input's declared minimum clearance, which a relaxed
         # class is measured against (#2060)
@@ -2010,7 +2025,7 @@ class Chain(ChainEvents):
         m = re.search(r'^AUTOROUTE_OPEN: (\[.*\])$', r.stdout, re.M)
         if r.returncode or not m:
             return None
-        nets, j = json.loads(m.group(1)), re.search(r'^AUTOROUTE_JOINS: (\d+)$', r.stdout, re.M)
+        nets, j = [n for n in json.loads(m.group(1)) if n not in self.outside], re.search(r'^AUTOROUTE_JOINS: (\d+)$', r.stdout, re.M)
         u = re.search(r'^AUTOROUTE_UNJUDGED: (\{.*\})$', r.stdout, re.M)
         blind = json.loads(u.group(1)) if u else {}
         if blind and not kicad:
@@ -2149,6 +2164,9 @@ class Chain(ChainEvents):
         out = os.path.join(self.work, f'step{self.n:02d}_{tag}.kicad_pcb')
         argv = [sys.executable, '-u', '-X', 'utf8', TOOLS[kind]] + \
             [{'{IN}': self.cur, '{OUT}': out}.get(a, a) for a in args]     # (whole: a net may be called V_{IN})
+        self.came[out] = self.cur
+        if kind == 'route' and self.route_json:
+            argv += ['--json-out', out[:-len('.kicad_pcb')] + '.summary.json']
         log = out[:-len('.kicad_pcb')] + '.log'
         ev = {'n': self.n, 'tag': tag, 'tool': kind, 'parent': parent,
               'cmd': [os.path.basename(TOOLS[kind])] + argv[5:], 'log': log,
@@ -2294,7 +2312,7 @@ def plan_steps(a, finish=False, effort_factor=2.0, keep_placement=False):
         row('input', 'grade', 'grade the input board',
             'it is itself a candidate: a route pass ships only if it beats it')
     else:
-        if a['planes']:
+        if a['planes'] and not a.get('keep_pours'):
             kept = ''.join(f'; the board already pours {n} on {l}, kept as drawn'
                            for n, l in a.get('kept_pours') or ())
             row('planes', 'planes', f'pour {pours}',
@@ -2390,36 +2408,41 @@ def plan_steps(a, finish=False, effort_factor=2.0, keep_placement=False):
                 f'effort stays within --effort-factor {effort_factor:g} x the first '
                 f"pass's at these sizes; may cross the planes at "
                 f"{PLANE_FALLBACK_COST:g}", optional=True)
-    if len(a['layers']) > 2:
+    if a.get('quick'):
+        rows.append({'tag': 'last', 'tool': 'none', 'what': 'no last step', 'optional': True,
+                     'why': '--quick judges a placement; the board is not to ship'})
+    last = not a.get('quick')
+    if last and len(a['layers']) > 2 and not a.get('keep_pours'):
         row('supplies', 'supply_blocks', 'pour the supplies that lie in tracks, each on an inner layer where the finished '
             'copper leaves it room', 'as designers do (poured_supplies); poured before the routing every step would fill '
             'them again and the arrays would lose the room')
         row('route_supplies', 'route', 'route those supplies alone again, into their pours',
             'nothing else is touched, and the board ships only where it grades no worse; with a net still open the best board '
             'of another start goes through both steps too, where fewer of its open nets are none of theirs', optional=True)
-    row('straight', 'pull_straight', 'take the stairs out of the signal tracks',
-        'each lane was laid in the room there was and stepped where its neighbour stepped; now that every net is laid, a '
-        'straight run and a diagonal take the place of the steps wherever they are clear')
-    if a.get('lengths'):
-        its = a['lengths']
-        why = ["the board's own length and skew rules ask for it"] if any(g['declared'] for g in its) else []
-        why += ["the bits of a DDR memory's byte have to arrive with their strobe, and its addresses with the clock"] if not all(g['declared'] for g in its) else []
-        row('lengths', 'match_lengths', f"draw the nets of {len(its)} group(s) equally long: {'; '.join(g['name'] for g in its[:6])}"
-            + ('; ...' if len(its) > 6 else ''), ', and '.join(why) + '; by meanders in the ground left beside their tracks, now that every net is laid')
-    if a.get('switch_nodes'):
-        row('switch_nodes', 'switch_patches', f"lay a patch on each switch node, {', '.join(a['switch_nodes'])}, on the coil's "
-            "other side and at the converter's input", 'the whole current of a converter runs there; as short and as wide as '
-            'the pads, and only where that is as wide as the next step makes a track at best')
-    if a['power_nets'] or a.get('switch_nodes'):
-        row('rails', 'route', 'draw the power tracks as wide as they fit on the board to ship',
-            'the finishing step (route.py --rails-only): after every step that lays copper, '
-            'so that no pass finds less room for it')
-    if a.get('grounds'):
-        row('ground', 'pour_last', f"pour {a['grounds'][0]} on every copper layer it is not poured on",
-            'beneath the pours there, on the board to ship: a pour that stands while the board is routed is filled '
-            'again by every step, and what the tracks leave is known now')
-    row('kicad_links', 'route', 'route the nets KiCad itself finds unconnected on the finished board, alone, nothing ripped',
-        'only where it finds one that our own check calls whole: that check reads a pour off a model of its fill', optional=True)
+    if last:
+        row('straight', 'pull_straight', 'take the stairs out of the signal tracks',
+            'each lane was laid in the room there was and stepped where its neighbour stepped; now that every net is laid, a '
+            'straight run and a diagonal take the place of the steps wherever they are clear')
+        if a.get('lengths'):
+            its = a['lengths']
+            why = ["the board's own length and skew rules ask for it"] if any(g['declared'] for g in its) else []
+            why += ["the bits of a DDR memory's byte have to arrive with their strobe, and its addresses with the clock"] if not all(g['declared'] for g in its) else []
+            row('lengths', 'match_lengths', f"draw the nets of {len(its)} group(s) equally long: {'; '.join(g['name'] for g in its[:6])}"
+                + ('; ...' if len(its) > 6 else ''), ', and '.join(why) + '; by meanders in the ground left beside their tracks, now that every net is laid')
+        if a.get('switch_nodes') and not a.get('keep_pours'):
+            row('switch_nodes', 'switch_patches', f"lay a patch on each switch node, {', '.join(a['switch_nodes'])}, on the coil's "
+                "other side and at the converter's input", 'the whole current of a converter runs there; as short and as wide as '
+                'the pads, and only where that is as wide as the next step makes a track at best')
+        if a['power_nets'] or a.get('switch_nodes'):
+            row('rails', 'route', 'draw the power tracks as wide as they fit on the board to ship',
+                'the finishing step (route.py --rails-only): after every step that lays copper, '
+                'so that no pass finds less room for it')
+        if a.get('grounds') and not a.get('keep_pours'):
+            row('ground', 'pour_last', f"pour {a['grounds'][0]} on every copper layer it is not poured on",
+                'beneath the pours there, on the board to ship: a pour that stands while the board is routed is filled '
+                'again by every step, and what the tracks leave is known now')
+        row('kicad_links', 'route', 'route the nets KiCad itself finds unconnected on the finished board, alone, nothing ripped',
+            'only where it finds one that our own check calls whole: that check reads a pour off a model of its fill', optional=True)
     rules = {k: a[k] for k in ('clearance', 'track', 'via', 'drill', 'fine_via',
                                'fine_drill', 'grid', 'pair_gap', 'pair_width')}
     rules['size_rungs'] = rungs
@@ -2768,6 +2791,7 @@ def take_up_laid(ch, before, after, names, tag, parent, said=None, within=None):
     ch.end_step()
     ch.n += 1
     out = os.path.join(ch.work, f'step{ch.n:02d}_{tag}.kicad_pcb')
+    getattr(ch, 'came', {})[out] = after
     with contextlib.redirect_stdout(_io.StringIO()):
         copy_board(after, out)
     with open(out, 'w', encoding='utf-8') as fh:
@@ -2994,9 +3018,10 @@ def pair_step_followups(ch, a, pair_in, out, s, before, pairs=None):
     return rip, reroute
 
 
-def run_plan(board, output, a, work, finish=False, effort_factor=2.0, keep_placement=False):
+def run_plan(board, output, a, work, finish=False, effort_factor=2.0, keep_placement=False, route_json=False):
     ch = Chain(board, work, clearance=a['clearance'], baseline=os.path.abspath(board))
-    ch.finish = finish
+    ch.finish, ch.route_json = finish, route_json
+    ch.outside = caller.open_outside(ch, a)
     L = a['layers']
     costs = [str(c) for c in a['layer_costs']]
     if finish:
@@ -3045,7 +3070,7 @@ def run_plan(board, output, a, work, finish=False, effort_factor=2.0, keep_place
                 ch.skip('frame', 'the align step left the board in its own frame')
 
     # 2. planes, first
-    if a['planes']:
+    if a['planes'] and not a.get('keep_pours'):
         out, _, _ = ch.run('planes', [
             '{IN}', '{OUT}', *_exact_args('--nets', [n for n, _ in a['planes']]),
             '--plane-layers', *[l for _, l in a['planes']],
@@ -3078,7 +3103,8 @@ def run_plan(board, output, a, work, finish=False, effort_factor=2.0, keep_place
         g = _glob(n)
         # a net no pattern isolates is excluded with the nets it also selects
         excl.append(f'!{g}' if _selects_exactly(g, n, h['names']) else f'!{n}')
-    excl = list(dict.fromkeys(excl))
+    every, banned = caller.fanout_nets(a)
+    excl = list(dict.fromkeys(excl + banned))
     fanned = False
     fans = []
     rungs = a.get('size_rungs') or [dict(name='floor', clearance=a['clearance'],
@@ -3114,10 +3140,10 @@ def run_plan(board, output, a, work, finish=False, effort_factor=2.0, keep_place
         def variants(r):
             """The part's escape attempts at size rung R, as (args, name)."""
             if tool == 'bga':
-                return _bga_variants(a, ref, pitch, L, costs, r, ['*', *excl])
+                return _bga_variants(a, ref, pitch, L, costs, r, [*every, *excl])
             tw = str(fanout_track(a, r))
             base = ['{IN}', '--output', '{OUT}', '--component', ref,
-                    '--nets', '*', *excl_, '--width', tw,
+                    '--nets', *every, *excl_, '--width', tw,
                     '--grid-step', str(a['grid']),
                     # the ceiling too, as on the route steps: qfn_fanout
                     # honours and keeps the net classes without one (#1529)
@@ -3662,7 +3688,7 @@ def route_passes(ch, a, L, costs, effort_factor=2.0, finish=False, rip=(), rerou
     def base_for(r):
         b = ['{IN}', '{OUT}', '--nets', '*', '--no-bga-zones',
              *_rules_args(a, r['clearance']),
-             '--track-width', str(r['track']),
+             '--track-width', str(a.get('route_track', r['track'])),
              '--via-size', str(a['via']), '--via-drill', str(a['drill']),
              '--grid-step', str(a['grid'])]
         if a.get('board_rules'):
@@ -3683,6 +3709,8 @@ def route_passes(ch, a, L, costs, effort_factor=2.0, finish=False, rip=(), rerou
             b += ['--max-ripup', '5']
         if rip or alone:
             b += ['--rip-existing-nets', *rip, *alone]
+        if a.get('quick'):
+            b += ['--quick', str(a['quick'])]
         return b
     alone = []                         # (the nets of the pairs taken up for an open one)
     said = []                          # (what stands in the way of the nets left open, as each pass named it: its 'blockers')
@@ -4098,7 +4126,12 @@ def main():
                     help='write the shipped board with its zones FILLED (KiCad\'s own '
                          'ZONE_FILLER, needs KiCad\'s python), so it reads no phantom '
                          'plane opens when opened or graded before a refill (#910)')
-    args = ap.parse_args()
+    caller.add_args(ap)
+    from cli_nets import pin_dash_digit_values
+    args = pin_dash_digit_values(ap).parse_args()
+    json_out = args.json_out and os.path.abspath(args.json_out)
+    if json_out and os.path.isfile(json_out):
+        os.remove(json_out)             # (a stale one is not this run's)
 
     if not args.dry_run:
         # (every step asks this of itself: asked here, a router not built, or built of another version, ends the run with
@@ -4127,7 +4160,14 @@ def main():
     a = analyze(args.input_file, finish=args.finish, plane_cost=args.plane_layer_cost,
                 board_rules=args.board_rules, floor_first=args.floor_first,
                 keep_placement=args.keep_placement, bus_step=args.bus_step,
-                lengths=args.match_lengths)
+                lengths=args.match_lengths, keep_pours=bool(args.keep_pours or args.nets), fine_track=args.track_width is not None)
+    from kicad_parser import parse_kicad_pcb
+    try:
+        with contextlib.redirect_stdout(sys.stderr):
+            caller.settle(a, parse_kicad_pcb(args.input_file), args.input_file, args)
+    except caller.Refused as e:
+        print(f"AUTOROUTE: refused: {e}", flush=True)
+        return 2
     if args.net_priority:
         a['net_priority'] = list(args.net_priority)
     print("AUTOROUTE_ANALYSIS: " + json.dumps(a, sort_keys=True), flush=True)
@@ -4154,7 +4194,7 @@ def main():
         shutil.rmtree(stage, ignore_errors=True)
     ch, final, grade = run_plan(src, out, a, work, finish=args.finish,
                                 effort_factor=args.effort_factor,
-                                keep_placement=args.keep_placement)
+                                keep_placement=args.keep_placement, route_json=bool(json_out))
     if args.given:
         ch.given = os.path.abspath(args.given)
     ch.end_step()
@@ -4175,19 +4215,20 @@ def main():
             emit('AUTOROUTE_STEP', {'tag': r['tag'], 'tool': r['tool'], 'parent': None,
                                     'state': 'skipped', 't': round(time.time(), 3),
                                     'reason': ch.skipped.get(r['tag'], 'not reached')})
-    if final and len(a['layers']) > 2:
+    last = final and not a.get('quick')
+    if last and len(a['layers']) > 2 and not a.get('keep_pours'):
         final, grade = ship_by_supplies(ch, a, final, grade)
-    if final:
+    if last:
         final, grade = pull_straight(ch, final, grade)
-    if final and a.get('lengths'):
+    if last and a.get('lengths'):
         final, grade = match_lengths(ch, final, grade)
-    if final and (a['power_nets'] or a['switch_nodes']):
+    if last and (a['power_nets'] or a['switch_nodes']):
         # (before the plan and the summary are written: they name the board that ships)
         final, grade = finish_with_patches(ch, a, final, grade)
-    if final and a.get('grounds'):
+    if last and a.get('grounds') and not a.get('keep_pours'):
         final, grade = pour_ground(ch, a, final, grade)
     links = None
-    if final:
+    if last:
         final, grade, links = join_by_kicad(ch, a, final, grade)
 
     def record():
@@ -4223,10 +4264,15 @@ def main():
                'steps': len(ch.steps),
                'seconds': round(time.time() - t_start, 1),
                'skipped': [s['tag'] for s in ch.steps if not s.get('ok', True)]}
+    def said():
+        if json_out:
+            with open(json_out, 'w', encoding='utf-8') as fh:
+                json.dump(caller.account(ch, a, plan, summary, final, grade), fh, indent=1)
+        print("AUTOROUTE_SUMMARY: " + json.dumps(summary), flush=True)
     if not final:
         print("AUTOROUTE: no route pass produced a board", flush=True)
         summary['error'] = 'no route pass produced a board' + (f' ({died})' if died else '')
-        print("AUTOROUTE_SUMMARY: " + json.dumps(summary), flush=True)
+        said()
         return 1
     if getattr(ch, 'frame', None):
         # (the chain routed in the frame of its ball arrays: the board ships in its own)
@@ -4236,7 +4282,7 @@ def main():
         if not final:
             print("AUTOROUTE: the routed board could not be shifted back out of the chain's frame", flush=True)
             summary['error'] = "the routed board could not be shifted back out of the chain's frame"
-            print("AUTOROUTE_SUMMARY: " + json.dumps(summary), flush=True)
+            said()
             return 1
         record()                       # (with the shift back, the last step of the board that ships)
     _ship(final, out)
@@ -4283,7 +4329,7 @@ def main():
         # (said last of all, and by the exit code: what ships looks like any other board)
         summary['error'] = 'no route pass finished' + (f' ({died})' if died else '')
         print(f"AUTOROUTE: {summary['error']}: the board written has no track of theirs", flush=True)
-    print("AUTOROUTE_SUMMARY: " + json.dumps(summary), flush=True)
+    said()
     return 1 if note or died else 0
 
 
