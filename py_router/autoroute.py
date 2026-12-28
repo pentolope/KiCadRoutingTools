@@ -4075,13 +4075,15 @@ def route_passes(ch, a, L, costs, effort_factor=2.0, finish=False, rip=(), rerou
             said.extend((summary or {}).get('blockers') or ())
             return out
         start, out, its = ch.cur, None, None
-        for j, nets in enumerate(caller.calls_in_order(a, groups, best[0]['open_nets'] if best and best[0] else ())):
-            last = j == len(groups) - 1
+        lost = best[0]['open_nets'] if best and best[0] else ()
+        calls = caller.calls_in_order(a, groups, lost, caller.reach_of(ch.cur, lost) if lost and len(groups) > 1 else None)
+        for j, nets in enumerate(calls):
+            last = j == len(calls) - 1
             o, summary, _ = ch.run('route', args[:2] + ['--nets', *nets] + args[4:] + caller.call_args(a, nets)
                                    + ([] if last else ['--defer-audits']),
                                    tag if j == 0 else f'{tag}_g{j + 1}',
                                    parent=None if j == 0 else tag,
-                                   hold=j == len(groups) - 1)
+                                   hold=last)
             said.extend((summary or {}).get('blockers') or ())
             if ch.last_iterations is not None:
                 its = (its or 0) + ch.last_iterations

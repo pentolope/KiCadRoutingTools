@@ -110,8 +110,13 @@ def calls(td):
     its = [['HV'], ['MID', 'LOW'], ['SIG', 'OUT']]
     its = [[AP._glob(n) for n in g] for g in its]
     check(AC.calls_in_order({}, its, []) == its, 'with no net open the calls keep their order')
-    check(AC.calls_in_order({}, its, ['OUT']) == [its[2], its[0], its[1]], "an open net's call comes first")
-    check(AC.calls_in_order({'priority_calls': 1}, its, ['OUT']) == [its[0], its[2], its[1]], "but behind the prioritised nets'")
+    out, sig = [AP._glob('OUT')], [AP._glob('SIG')]
+    check(AC.calls_in_order({}, its, ['OUT']) == [out, its[0], its[1], sig], 'an open net comes first, alone, its group in its place')
+    check(AC.calls_in_order({}, its, ['OUT', 'LOW']) == [[AP._glob('LOW')], out, its[0], [AP._glob('MID')], sig],
+          'open nets of two groups in two calls: each group has its own clearances')
+    check(AC.calls_in_order({}, its, ['OUT', 'LOW'], {'OUT': 3.0, 'LOW': 20.0})[:2] == [out, [AP._glob('LOW')]], 'the one with the shorter way first')
+    check(AC.reach_of(src, ['HV_1']) == {'HV_1': 32.0}, 'as far as its pads are apart', AC.reach_of(src, ['HV_1']))
+    check(AC.calls_in_order({'priority_calls': 1}, its, ['OUT', 'HV']) == [its[0], out, its[1], sig], "but behind the prioritised nets'")
     rest = ['*', '!' + AP._glob('HV')]
     check(AC.calls_in_order({}, [its[0], rest], ['OUT']) == [rest, its[0]] and AC.calls_in_order({}, [rest, its[0]], ['HV']) == [its[0], rest],
           'a call of all nets but some is read by what it leaves out')

@@ -312,16 +312,32 @@ def fanout_nets(a):
         [f'!{_glob(n)}' for n in a.get('restricted_nets') or ()]
 
 
-def calls_in_order(a, groups, open_nets):
-    """The calls GROUPS of a pass in the order it makes them: with nets OPEN on the best board those that route one of them come first,
-    behind the calls of the prioritised nets. What an earlier call laid no later one moves, so a pass that goes on from a board with the
-    ground round an open net's pads cleared gave that ground back to the net that had it, whose group came first"""
+def calls_in_order(a, groups, open_nets, reach=None):
+    """The calls GROUPS of a pass in the order it makes them. With nets OPEN on the best board, those come first, each in a call of its
+    group's nets that are open, the call with the shortest net first (REACH {net: mm between its pads farthest apart}: a short
+    one has few ways), and then the rest of every group; all behind the calls of the prioritised nets. What an earlier call
+    laid no later one moves, so a pass that goes on from a board with the ground round an open net's pads cleared gave that ground
+    back to the net that had it, where that one's group came first"""
     from autoroute import _glob
     lost, ahead = {_glob(n) for n in open_nets}, a.get('priority_calls') or 0
+    far = {_glob(n): mm for n, mm in (reach or {}).items()}
+    first, rest = [], []
+    for g in groups[ahead:]:
+        if '*' in g:                    # (all nets but some: not to be told apart by name, and whole among the first where one of its is open)
+            (first if any(f'!{n}' not in g for n in lost) else rest).append(g)
+            continue
+        first.append([n for n in g if n in lost])
+        rest.append([n for n in g if n not in lost])
+    first = sorted(filter(None, first), key=lambda g: min((far.get(n, math.inf) for n in g), default=math.inf))
+    return [*groups[:ahead], *first, *filter(None, rest)]
 
-    def has(g):
-        return bool(lost & {*g}) or '*' in g and any(f'!{n}' not in g for n in lost)
-    return [*groups[:ahead], *sorted(groups[ahead:], key=lambda g: not has(g))]
+
+def reach_of(board, nets):
+    """{net: the mm between its two pads farthest apart} of the NETS on BOARD"""
+    from kicad_parser import parse_kicad_pcb
+    pcb = parse_kicad_pcb(board)
+    at = {pcb.nets[i].name: [(p.global_x, p.global_y) for p in pads] for i, pads in pcb.pads_by_net.items() if i in pcb.nets}
+    return {n: max((math.dist(p, q) for p in at.get(n, ()) for q in at[n]), default=0.0) for n in nets}
 
 
 def call_args(a, patterns):
