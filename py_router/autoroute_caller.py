@@ -332,12 +332,25 @@ def calls_in_order(a, groups, open_nets, reach=None):
     return [*groups[:ahead], *first, *filter(None, rest)]
 
 
-def reach_of(board, nets):
-    """{net: the mm between its two pads farthest apart} of the NETS on BOARD"""
+def _pads(board, nets):
+    """{net: the places of its pads} of the NETS on BOARD"""
     from kicad_parser import parse_kicad_pcb
     pcb = parse_kicad_pcb(board)
     at = {pcb.nets[i].name: [(p.global_x, p.global_y) for p in pads] for i, pads in pcb.pads_by_net.items() if i in pcb.nets}
-    return {n: max((math.dist(p, q) for p in at.get(n, ()) for q in at[n]), default=0.0) for n in nets}
+    return {n: at.get(n, []) for n in nets}
+
+
+def reach_of(board, nets):
+    """{net: the mm between its two pads farthest apart} of the NETS on BOARD"""
+    return {n: max((math.dist(p, q) for p in its for q in its), default=0.0) for n, its in _pads(board, nets).items()}
+
+
+def pads_of_others(board, open_nets):
+    """{net: the places of the pads of the others} of the OPEN nets of BOARD: what one of them has laid round a pad of another is in the way
+    there like any net's, and with their calls apart no plan moves it"""
+    at = _pads(board, open_nets)
+    out = {n: [q for m in open_nets if m != n for q in at[m] if q not in at[n]] for n in open_nets}
+    return {n: its for n, its in out.items() if its}
 
 
 def call_args(a, patterns):

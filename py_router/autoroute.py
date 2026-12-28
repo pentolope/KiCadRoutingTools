@@ -4218,6 +4218,8 @@ def route_passes(ch, a, L, costs, effort_factor=2.0, finish=False, rip=(), rerou
             track=r['track'], clearance=r['clearance'], via=r.get('via', a['via']), drill=r.get('drill', a['drill']), grid=a['grid'],
             **({'own_rules': True} if a.get('board_rules') else {})), tag == LAST_PASSES[-1], since, tag in LAST_PASSES)
         ground = {n: [tuple(q) for q in at] for n, at in ways['ground'].items()}
+        if groups and ways['way']:
+            ground = {**caller.pads_of_others(board, g0['open_nets']), **ground}
         gives = bool(ways['without'] or ground)
         it = (board, r['track'], r['clearance'], r.get('via'), json.dumps([ways['without'], ground]))
         why = ('no net left open has a way on the best board' if not ways['way'] else

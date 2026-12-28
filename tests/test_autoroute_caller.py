@@ -116,6 +116,9 @@ def calls(td):
           'open nets of two groups in two calls: each group has its own clearances')
     check(AC.calls_in_order({}, its, ['OUT', 'LOW'], {'OUT': 3.0, 'LOW': 20.0})[:2] == [out, [AP._glob('LOW')]], 'the one with the shorter way first')
     check(AC.reach_of(src, ['HV_1']) == {'HV_1': 32.0}, 'as far as its pads are apart', AC.reach_of(src, ['HV_1']))
+    check(AC.pads_of_others(src, ['HV_1', 'HV_2']) == {'HV_1': AC._pads(src, ['HV_2'])['HV_2'], 'HV_2': AC._pads(src, ['HV_1'])['HV_1']}
+          and len(AC._pads(src, ['HV_2'])['HV_2']) == 2 and AC.pads_of_others(src, ['HV_1']) == {},
+          'what an open net has laid round the pads of another open one is looked at too')
     check(AC.calls_in_order({'priority_calls': 1}, its, ['OUT', 'HV']) == [its[0], out, its[1], sig], "but behind the prioritised nets'")
     rest = ['*', '!' + AP._glob('HV')]
     check(AC.calls_in_order({}, [its[0], rest], ['OUT']) == [rest, its[0]] and AC.calls_in_order({}, [rest, its[0]], ['HV']) == [its[0], rest],
