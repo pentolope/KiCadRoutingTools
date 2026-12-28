@@ -296,7 +296,8 @@ def _glob(name):
 
     if name.startswith('/'):
         return ''.join(esc(c) for c in name)
-    head = {'-': '[--]', '!': '[ -!]'}.get(name[0])
+    # (a pattern is read without the white space at its ends: a leading blank is a class too)
+    head = {'-': '[--]', '!': '[ -!]'}.get(name[0]) or (f'[{name[0]}]' if name[0].isspace() else None)
     if len(name) == 1:
         return head or tail(name)
     return (head or esc(name[0])) + ''.join(esc(c) for c in name[1:-1]) + tail(name[-1])

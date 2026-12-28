@@ -80,7 +80,7 @@ def test_glob():
     print("_glob through the real selectors")
     names = ['GND', '/GND', '/Analog/GND', 'GNDA', '-BATT', 'BATT', '!D[0]',
              'D[0]', 'D0', '/D[1]', 'A*B', 'AxB', 'Q?', 'QQ', '-5V', ']x', '[x',
-             '+5V', '/5V', 'GN', 'x]', 'x^', '!RESET', 'RESET', '/Sheet/!RESET', 'A']
+             '+5V', '/5V', 'GN', 'x]', 'x^', '!RESET', 'RESET', '/Sheet/!RESET', 'A', ' SIG', 'SIG']
     pcb = _stub_board(names)
     ids = {n.name: i for i, n in pcb.nets.items()}
     for n in names:
