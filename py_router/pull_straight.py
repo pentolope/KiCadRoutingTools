@@ -51,7 +51,7 @@ def rules_of(pcb, board):
     """The config that holds a track of PCB, read from the file BOARD, to all that the route step holds it to"""
     import routing_defaults as RD
     from fix_kicad_drc_settings import fab_edge_floor, read_project_edge_clearance
-    from kicad_dru import install_layer_clearances
+    from kicad_dru import install_layer_clearances, install_track_clearances
     from keep_away import normalize_keep_away_specs, resolve_keep_away
     from list_nets import board_default_netclass_clearance, net_clearance_map_by_id
     from net_keepouts import attach
@@ -63,6 +63,7 @@ def rules_of(pcb, board):
     config.keep_away = normalize_keep_away_specs(resolve_keep_away(None, board, pcb, announce=False) or ())
     config.keep_away_free, config.keep_away_cost = RD.KEEP_AWAY_FREE, RD.KEEP_AWAY_COST
     install_layer_clearances(config, None, board, pcb, net_keepouts=True)
+    install_track_clearances(config, None, board, pcb)
     attach(pcb, getattr(getattr(config, 'rules', None), 'net_keepouts', None))
     return config
 

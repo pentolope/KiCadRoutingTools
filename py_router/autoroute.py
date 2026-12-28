@@ -1113,7 +1113,7 @@ def match_lengths(ch, board, grade):
     than it need be, and before the power tracks are drawn wide and the ground is poured, which take what is left. (the board to
     ship, its grade): with the meanders where no net more is open and no KIND of violation has one more, else BOARD as it was"""
     ch.cur, ch.lengths, ch.timing = board, None, None
-    out, said, _ = ch.run('match_lengths', ['{IN}', '{OUT}', *_given_args(ch), *caller.match_args(ch.asked)], 'lengths', hold=True)
+    out, said, _ = ch.run('match_lengths', ['{IN}', '{OUT}', *_given_args(ch), *caller.match_args(getattr(ch, 'asked', None) or {})], 'lengths', hold=True)
     if not out or not said:
         ch.end_step()
         return board, grade
