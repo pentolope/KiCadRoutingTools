@@ -818,6 +818,8 @@ def check_owner_scoping():
 # outlive its reason.
 
 ROUTE_CLI_ONLY = {
+    '--rails-given': "names the board a CHAIN of CLI steps started from; the GUI's "
+                     "finishing step works on the live board",
     # The converter REFUSES the whole command: no faithful plan step exists.
     '--undo': "removes copper; the converter refuses the command (#459)",
     '--preview': "writes no board; the converter refuses the command (#459)",
@@ -2019,6 +2021,8 @@ _POST_PARSE_WITNESSES = (
      '--force-reroute --nets X_P X_N', None),
     ('_keep_away', 'route.py a.kicad_pcb b.kicad_pcb --nets X --keep-away A:B:x',
      '--keep-away'),
+    ('_rails_given', 'route.py a.kicad_pcb b.kicad_pcb --rails-given a.kicad_pcb',
+     '--rails-given'),
     ('_net_priority', 'route.py a.kicad_pcb b.kicad_pcb --nets X --net-priority CLK',
      '--net-priority'),
     ('_net_priority', 'route.py a.kicad_pcb b.kicad_pcb --nets X --net-priority CLK*:3',

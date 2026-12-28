@@ -15,6 +15,8 @@ they are drawn, and an account of the run a program can read.
   routed at the width the stack-up asks for it, on each layer: pairs, a differential target, by a pair step of their own,
   other nets by a route.py call of their own. `--match-group mm|ps SPREAD PATTERN...`: the nets are drawn together on the
   finished board (match_lengths.py --group), no two farther apart. The account measures both on the board that ships.
+- `--keep-tracks`: the tracks the board came with are as wide at the end as they were (the last steps straighten no such track
+  as it is, but draw a supply's wider).
 - `--quick LEVEL`: route.py's own for every route pass, and none of the last steps: a chain to judge a placement by.
 - `--json-out FILE`: the run in one document (`account`).
 
@@ -70,6 +72,8 @@ def add_args(ap):
     g.add_argument('--match-group', action='append', nargs='+', default=[], dest='match_groups', metavar='mm|ps SPREAD PATTERN',
                    help='a group of nets to draw together on the finished board, no two farther apart than SPREAD mm of track '
                         'or ps between their pads (repeatable)')
+    g.add_argument('--keep-tracks', action='store_true',
+                   help='the last steps draw no track wider that the board came with')
     g.add_argument('--quick', type=int, choices=(1, 2), default=0, metavar='LEVEL',
                    help='every route pass at route.py\'s --quick LEVEL and none of the last steps: a chain to judge a '
                         'placement by, not to ship')
@@ -228,6 +232,8 @@ def settle(a, pcb, board, args, finish=False):
         a['route_track'] = args.track_width
     if args.keep_pours:
         a['keep_pours'] = True
+    if args.keep_tracks:
+        a['keep_tracks'] = True
     if args.keep_pours or args.nets:
         a['no_last_pour'] = True
     if args.quick:

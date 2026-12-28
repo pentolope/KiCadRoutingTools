@@ -239,6 +239,14 @@ def _net_priority(ns, cwd):
             return f"--net-priority: {e}"
 
 
+def _rails_given(ns, cwd):
+    if getattr(ns, 'rails_given', None):
+        if not ns.rails_only:
+            return "--rails-given: goes with --rails-only"
+        if _can_see(cwd) and not os.path.isfile(_at(cwd, ns.rails_given)):
+            return f"--rails-given: no board at {ns.rails_given}"
+
+
 def _route_group_empty(ns, cwd):
     if ns.group is not None and not ns.group.strip():
         return "--group was given an empty name"
@@ -353,7 +361,7 @@ def _lattice_files(ns, cwd):
 #: tool -> its argument-judged post-parse checks, in its main's order.
 POST_PARSE = {
     'route.py': (_fab_overrides_missing, _output_twice, _route_group_empty,
-                 _keep_away, _net_priority, _route_force_reroute_unscoped,
+                 _keep_away, _net_priority, _rails_given, _route_force_reroute_unscoped,
                  _route_group_sources,
                  _route_power_nets_count_mismatch, _net_clearances_unreadable),
     'route_diff.py': (_keep_away, _fab_overrides_missing, _output_twice,
@@ -398,6 +406,7 @@ REFUSAL_SITES = {
             'board', "the design brief's keep_away (as above)"),
         'if _kae': ('argv', '_keep_away'),
         '--net-priority: ': ('argv', '_net_priority'),
+        '--rails-given: ': ('argv', '_rails_given'),
         '--force-reroute requires an explicit net':
             ('argv', '_route_force_reroute_unscoped'),
         '--power-nets (': ('argv', '_route_power_nets_count_mismatch'),

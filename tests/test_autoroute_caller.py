@@ -10,7 +10,8 @@
   4. a net a rule bans from a layer or a via gets no fan-out: the fan-out without the chain lays the banned copper, the
      chain's board has none;
   5. --quick reaches every route pass and leaves out the last steps;
-  6. a pattern that selects nothing and a count of widths that is not the patterns' are refused before any step (exit 2).
+  6. --keep-tracks: the finishing step draws the board's own track as wide as asked, and with it leaves it;
+  7. a pattern that selects nothing and a count of widths that is not the patterns' are refused before any step (exit 2).
 
     python3 tests/test_autoroute_caller.py
 """
@@ -94,7 +95,7 @@ def calls(td):
           'widest class first, the poured net with the rest', AC._calls(pcb, src, nets, 0.15, {'GND'}, wide))
     got = AC._calls(pcb, src, nets, 0.15, {'GND'}, wide, levels={'SIG_A': 3, 'HV_1': 2, 'GND': 1})
     check(got == [['SIG_A'], ['HV_1'], ['GND'], ['HV_2']], 'a prioritised net before all, in a call of its requirement', got)
-    args = SimpleNamespace(nets=[], track_width=None, power_nets=[], power_nets_widths=[], keep_pours=False, quick=0,
+    args = SimpleNamespace(nets=[], track_width=None, power_nets=[], power_nets_widths=[], keep_pours=False, keep_tracks=False, quick=0,
                            diff_pairs=None, net_impedance=[], match_groups=[])
     a = AC.settle(dict(clearance=0.15, board_rules=False, route_groups=[], globs={}, power_nets=[], power_widths={}), pcb, src, args)
     check(a['route_groups'] == [] and not a.get('keep_pours') and 'nets' not in a, 'nothing asked, nothing changed', a)
@@ -195,8 +196,23 @@ def quick(td):
     check(not {'straight', 'rails', 'kicad_links', 'ground'} & {s['tag'] for s in doc['steps']}, 'no last step', [s['tag'] for s in doc['steps']])
 
 
+def drawn(td):
+    print('6. --keep-tracks')
+    b = RoutingBoard(40, 20)
+    for i, x in enumerate((4, 20, 36)):
+        b.pad(f'V{i}', x, 10, '+5V')
+    b.seg(4, 10, 20, 10, '+5V', w=0.2)
+    src = write_board(b.text(), os.path.join(td, 'w.kicad_pcb'))
+    project(src)
+    for flags, want in (((), {0.8}), (('--keep-tracks',), {0.2, 0.8})):
+        out = os.path.join(td, f'w{len(flags)}.kicad_pcb')
+        ran(src, out, '--track-width', '0.2', '--power-nets', '+5V', '--power-nets-widths', '0.8', *flags)
+        got = {round(s.width, 2) for s in parse_kicad_pcb(out).segments if abs(s.start_x - s.end_x) > 5}
+        check(got == want, f"{' '.join(flags) or 'without it'}: {sorted(want)}", got)
+
+
 def refused(td):
-    print('6. refusals')
+    print('7. refusals')
     src = board(td)
     for flags, why in ((('--nets', 'NONE*'), 'the patterns select no net'),
                        (('--power-nets', 'PWR', 'SIG_A', '--power-nets-widths', '0.5'), 'give one width per pattern')):
@@ -206,7 +222,7 @@ def refused(td):
 
 
 def main():
-    for part in (calls, run, bans, quick, refused):
+    for part in (calls, run, bans, quick, drawn, refused):
         with tempfile.TemporaryDirectory() as td:
             part(td)
     print(f'FAILED: {len(FAILS)}' if FAILS else 'ALL PASS')

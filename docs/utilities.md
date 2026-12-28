@@ -3178,6 +3178,7 @@ Options:
   --match-group mm|ps SPREAD PATTERN [...]
                      Nets to draw together on the finished board, no two
                      farther apart (repeatable): match_lengths.py --group
+  --keep-tracks      The last steps draw no track wider that the board came with
   --quick LEVEL      Every route pass at route.py's --quick LEVEL and none of
                      the last steps: a chain to judge a placement by
   --json-out FILE    The run in one document: the analysis, the plan, every

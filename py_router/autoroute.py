@@ -937,7 +937,8 @@ def finish_rails(ch, a, board, grade):
         from protected_nets import pro_path_for_board, read_power_widths
         told = {*read_power_widths(pro_path_for_board(board)), *nodes}
         nodes += [n for n in a.get('power_nets') or () if n not in told and n in a['globs']]
-    out, _, _ = ch.run('route', ['{IN}', '{OUT}', *(['--nets', *map(_glob, a['nets'])] if a.get('nets') else []), '--rails-only', *(
+    out, _, _ = ch.run('route', ['{IN}', '{OUT}', *(['--nets', *map(_glob, a['nets'])] if a.get('nets') else []), '--rails-only',
+                                 *(['--rails-given', _given_args(ch)[1]] if a.get('keep_tracks') and ch.given else []), *(
         ['--power-nets', *[a['globs'][n] for n in nodes], '--power-nets-widths', *[f'{rail_width(a, n):g}' for n in nodes]] if nodes else [])],
         'rails', hold=True)
     if not out:
