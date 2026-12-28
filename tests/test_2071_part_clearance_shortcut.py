@@ -13,7 +13,11 @@ straight at the run's 0.2 mm, and the shipped board broke the rule.
      TP9, which it does not name; the JSON summary names the rule under
      design_rules.part_clearance; kicad-cli finds no clearance violation;
   3. a through-hole TP6 under the rule with (layer "B.Cu"): A goes round it at
-     the rule on B.Cu, closer on F.Cu; kicad-cli finds nothing on either.
+     the rule on B.Cu, closer on F.Cu; kicad-cli finds nothing on either;
+  4. a rule that names a part in one of its alternatives and none in the other,
+     but whose `A.Type == 'Pad'` term holds one item to a pad, is read off every
+     pad of the board; without that term it stays NOT honoured. The nets asked
+     together answer as each net asked alone.
 
     python3 tests/test_2071_part_clearance_shortcut.py
 """
@@ -189,6 +193,40 @@ def layered(cli, td):
         ok(not rows, f'on {layer} kicad-cli finds no clearance violation', rows)
 
 
+def mixed(td):
+    print('4. a part in one alternative alone')
+    import contextlib
+    import io
+    import net_keepouts as NK
+    from design_rules import install_design_rules
+    from kicad_parser import parse_kicad_pcb
+    from routing_config import GridRouteConfig
+    either = "((A.memberOfFootprint('TP6') && B.NetName == 'A') || (A.NetName == 'C' && B.NetName == 'B'))"
+
+    def derived(cond):
+        b = board(os.path.join(td, 'mixed.kicad_pcb'))
+        with open(os.path.join(td, 'mixed.kicad_dru'), 'w', encoding='utf-8') as fh:
+            fh.write(f'(version 1)\n(rule "{NAME}" (constraint clearance (min {RULE_MM}mm)) (condition "{cond}"))\n')
+        pcb, cfg = parse_kicad_pcb(b), GridRouteConfig(layers=['F.Cu', 'B.Cu'])
+        with contextlib.redirect_stdout(io.StringIO()):
+            install_design_rules(cfg, b, pcb, net_keepouts=True)
+        return cfg.rules, sorted((k['name'][k['name'].rindex('('):], tuple(sorted(k['nets'])), k['clearance'])
+                                 for k in cfg.rules.net_keepouts)
+    rules, got = derived(f"A.Type == 'Pad' && B.Type != 'Pad' && {either}")
+    want = sorted([(f'({r}.1)', ('A', 'B') if r == 'TP6' else ('B',), RULE_MM)
+                   for r in ('TP6', 'TP6', 'TP7', 'TP8', 'TP9')])
+    ok(got == want and not rules.unsupported(), 'every pad the rule binds has its region', got)
+    alike, NK._nets_alike = NK._nets_alike, lambda _rules, nets: {(i,): [i] for i in nets}
+    try:
+        ok(derived(f"A.Type == 'Pad' && B.Type != 'Pad' && {either}")[1] == got, 'as each net asked alone')
+        rules, got = derived(COND)
+    finally:
+        NK._nets_alike = alike
+    ok(got and derived(COND)[1] == got, 'and for the rule of 2')
+    rules, got = derived(either)
+    ok(not got and rules.unsupported(), 'NOT honoured where it may bind two tracks', got)
+
+
 def main():
     cli = find_kicad_cli()
     if not cli:
@@ -199,6 +237,7 @@ def main():
         oracle(cli, td)
         routed(cli, td)
         layered(cli, td)
+        mixed(td)
     finally:
         shutil.rmtree(td, ignore_errors=True)
     if FAILS:

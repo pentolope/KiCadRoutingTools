@@ -424,6 +424,17 @@ class Rule:
     # pairs apart" rule, which binds everything EXCEPT a pair's own partner
     keep_apart: bool = False
 
+    def quick_condition(self):
+        """`condition`, its lists of net names read as sets
+        (kicad_dru.name_terms_joined)."""
+        if self.unsupported or self.condition is None:
+            return self.condition
+        got = self.__dict__.get('_quick')
+        if got is None or got[0] is not self.condition:
+            from kicad_dru import name_terms_joined
+            got = self._quick = (self.condition, name_terms_joined(self.condition))
+        return got[1]
+
     def layers_for(self, copper_layers: Sequence[str]) -> Optional[List[str]]:
         """Concrete copper layers this rule's (layer ...) clause names, or None
         for "every layer" (no clause)."""
@@ -806,6 +817,17 @@ def _part_confines(node) -> bool:
             return false_without(n[1])
         return False
     return false_without(node)
+
+
+def _binds_pads_alone(node) -> bool:
+    """Does an `X.Type == 'Pad'` term ANDed in at the top make one item of every
+    pair the condition holds on a pad?"""
+    if not isinstance(node, tuple) or not node:
+        return False
+    if node[0] == 'and':
+        return any(map(_binds_pads_alone, node[1:]))
+    return (node[0] == 'cmp' and node[1] == '==' and node[2][0] == 'prop' and node[2][2] == 'type'
+            and node[3][0] == 'lit' and str(node[3][1]).lower() == 'pad')
 
 
 def _reads_part(node) -> bool:
@@ -1827,7 +1849,7 @@ def _rule_matches(rule: Rule, a: RuleItem, b: Optional[RuleItem],
                 return False
         elif layer is None or layer not in lay:
             return False
-    condition = rule.condition if condition is None else condition
+    condition = rule.quick_condition() if condition is None else condition
     if condition is None:
         return True
     # KiCad's DRC_RULE_CONDITION::EvaluateFor: "Conditions are commutative" --

@@ -302,6 +302,38 @@ def _pad_copper_rings(pad) -> List[List[Tuple[float, float]]]:
 _ONE_PART_PREFIX = 'clearance scoped by '
 
 
+def _nets_alike(rules, nets: Dict[int, str]) -> Dict[tuple, List[int]]:
+    """The nets of `nets` {id: name} grouped by what the clearance rules can tell
+    of them: one group resolves alike against any item of another net. Each net
+    a group of its own where a rule reads more of a net than its name and class."""
+    from kicad_dru import _netname_sets
+    from design_rules import netname_matches
+    sets: set = set()
+
+    def plain(node):
+        if not isinstance(node, tuple) or not node:
+            return False
+        if node[0] in ('and', 'or', 'not'):
+            return all(map(plain, node[1:]))
+        if node[0] == 'cmp':
+            return all(x[0] == 'lit' or x[0] == 'prop' and x[2] != 'net' for x in node[2:])
+        return node[0] == 'call' and node[2] in ('memberoffootprint', 'hasnetclass', 'hasexactnetclass')
+    for r in rules.rules:
+        if 'clearance' in r.constraints and not r.unsupported and r.condition is not None:
+            if not plain(r.condition):
+                return {(nid,): [nid] for nid in nets}
+            _netname_sets(r.condition, sets)
+    sets = sorted(tuple(sorted(x)) for x in sets)
+    out: Dict[tuple, List[int]] = {}
+    for nid, name in nets.items():
+        key = (rules.memberships.get(nid, frozenset()), rules.effective_class(nid),
+               rules.class_value(nid, 'clearance'),
+               tuple((any(netname_matches(name, x) for x in lits),
+                      any(netname_matches(name, x, False) for x in lits)) for lits in sets))
+        out.setdefault(key, []).append(nid)
+    return out
+
+
 def derive_part_clearance_keepouts(rules, pcb_data) -> List[dict]:
     """#2071: the keep-outs a clearance rule bound to one PART defines --
     `(rule "x" (constraint clearance (min 3mm)) (condition "A.NetName ==
@@ -320,9 +352,10 @@ def derive_part_clearance_keepouts(rules, pcb_data) -> List[dict]:
     the resolver lands on and its value is above the class pair's, which the
     router already keeps. A rule the resolver cannot land on a part's pads
     alone -- a part term under `!`, beside an `||`, `Reference != 'X'` --
-    keeps its NOT honoured line. Sets `rule.honoured` on each rule read."""
-    from design_rules import (_footprint_named, _part_confines, _part_patterns,
-                              _reads_one_part, _rule_matches, netname_matches)
+    keeps its NOT honoured line, unless an `X.Type == 'Pad'` term makes every
+    pair it binds one of a pad: each pad of the board is then asked. Sets `rule.honoured` on each rule read."""
+    from design_rules import (_binds_pads_alone, _footprint_named, _part_confines,
+                              _part_patterns, _reads_one_part, _rule_matches, netname_matches)
     from net_queries import expand_pad_layers
     from paste_apertures import pad_has_copper
     copper = list(getattr(pcb_data.board_info, 'copper_layers', None)
@@ -343,7 +376,8 @@ def derive_part_clearance_keepouts(rules, pcb_data) -> List[dict]:
         term = _reads_one_part(rule.condition) or ''
         if term.endswith('.Pad_Number') and not _part_patterns(rule.condition, set()):
             continue                  # one pad number across every part
-        if not _part_confines(rule.condition):
+        confined = _part_confines(rule.condition)
+        if not confined and not _binds_pads_alone(rule.condition):
             rule.router_unhonoured = (
                 f"{_ONE_PART_PREFIX}{term}: routed to only where the condition holds "
                 f"on the named parts' pads alone (B.Reference == 'X' or "
@@ -352,14 +386,15 @@ def derive_part_clearance_keepouts(rules, pcb_data) -> List[dict]:
         pats = _part_patterns(rule.condition, set())
         if names_ctx is None:
             names_ctx = ('clearance', frozenset(nets.values()))
+            like = _nets_alike(rules, nets)
         lay_dep = rule.layer_clause is not None or _layer_dependent(rule.condition)
         refs: set = set()
         n_pads = 0
         bound_nets: set = set()
         for key, fp in sorted((getattr(pcb_data, 'footprints', None) or {}).items()):
             ref, lib = rules.footprint_ids.get(key, (key, None))
-            if not any(_footprint_named(p, ref, lib) or netname_matches(ref or '', p)
-                       for p in pats):
+            if confined and not any(_footprint_named(p, ref, lib) or netname_matches(ref or '', p)
+                                    for p in pats):
                 continue
             for pad in fp.pads:
                 if not pad_has_copper(pad) or pad.size_x <= 0 or pad.size_y <= 0:
@@ -371,9 +406,13 @@ def derive_part_clearance_keepouts(rules, pcb_data) -> List[dict]:
                 pit = rules.item_for_pad(pad)
                 # (kinds, value) -> net name -> layers
                 hits: Dict[Tuple[str, float], Dict[str, set]] = {}
-                for nid, net in nets.items():
-                    if nid == pad.net_id:
-                        continue           # a clearance binds two nets
+                for ids in like.values():
+                    # (the nets the rules do not tell apart, but the pad's own: a
+                    # clearance binds two nets)
+                    alike = [nets[i] for i in ids if i != pad.net_id]
+                    if not alike:
+                        continue
+                    nid = next(i for i in ids if i != pad.net_id)
                     for kind in ('track', 'via'):
                         facts = {'via_type': 'through'} if kind == 'via' else {}
                         probe = layers if lay_dep else layers[:1]
@@ -389,8 +428,9 @@ def derive_part_clearance_keepouts(rules, pcb_data) -> List[dict]:
                             if (c.min_rule != rule.name or c.min is None
                                     or c.min <= base + 1e-9):
                                 continue
-                            hits.setdefault((kind, round(float(c.min), 6)), {}).setdefault(
-                                net, set()).update([l] if layered else layers)
+                            by = hits.setdefault((kind, round(float(c.min), 6)), {})
+                            for name in alike:
+                                by.setdefault(name, set()).update([l] if layered else layers)
                 if not hits:
                     continue
                 groups: Dict[Tuple[float, FrozenSet[str], FrozenSet[str]], set] = {}
