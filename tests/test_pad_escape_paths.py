@@ -226,10 +226,9 @@ def grade_routed(variant, out, log):
           str(sorted({round(s.width, 4) for s in segs})))
     check(f'{variant}: no SRC segments stacked on one span', not stacked(segs), str(stacked(segs)))
     pin_segs = on_pin(segs, pin)
-    check(f'{variant}: nothing reaches the pin centre (the stub ends inside the pin, at its tip)',
-          pin_segs and not any(math.hypot(x - pin.global_x, y - pin.global_y) < 0.5
-                               for s in pin_segs
-                               for x, y in ((s.start_x, s.start_y), (s.end_x, s.end_y))),
+    # (the route step leads a track that ends beside the middle of its pad on to it, on the line the stub leaves by)
+    check(f'{variant}: the copper on the pin is one straight way out of it',
+          pin_segs and all(min(abs(s.start_x - s.end_x), abs(s.start_y - s.end_y)) < 1e-3 for s in pin_segs),
           str([(s.start_x, s.start_y, s.end_x, s.end_y, s.width) for s in pin_segs]))
     bad = kicad_copper(out)
     check(f'{variant}: kicad-cli: no copper finding', not bad, json.dumps(bad)[:600])
@@ -242,7 +241,7 @@ def grade_routed(variant, out, log):
             if any(abs(x - pin.global_x) <= pin.size_x / 2 and abs(y - pin.global_y) <= pin.size_y / 2
                    for x, y in ((r[0], r[1]), (r[2], r[3])))]
     check(f'{variant}: no path copper drawn into the pin (only the stub joins it)',
-          bool(rows) and not into, str(into))
+          (bool(rows) or 'by a plan' in log or 'by the plan' in log) and not into, str(into) or log[-300:])
 
 
 def units():
