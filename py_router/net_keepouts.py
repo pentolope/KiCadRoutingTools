@@ -365,8 +365,10 @@ def derive_part_clearance_keepouts(rules, pcb_data) -> List[dict]:
     the resolver lands on and its value is above the class pair's, which the
     router already keeps. A rule the resolver cannot land on a part's pads
     alone -- a part term under `!`, beside an `||`, `Reference != 'X'` --
-    keeps its NOT honoured line. Sets `rule.honoured` on each rule read."""
-    from design_rules import (_part_confines, _reads_one_part, binds_no_copper_item,
+    keeps its NOT honoured line, unless an `X.Type == 'Pad'` term makes every
+    pair it binds one of a pad: each pad of the board is then asked. Sets
+    `rule.honoured` on each rule read."""
+    from design_rules import (_binds_pads_alone, _part_confines, _reads_one_part, binds_no_copper_item,
                               names_part_of, part_terms)
     from net_queries import expand_pad_layers
     from paste_apertures import pad_has_copper
@@ -396,7 +398,8 @@ def derive_part_clearance_keepouts(rules, pcb_data) -> List[dict]:
         terms = part_terms(rule.condition)
         if term.endswith('.Pad_Number') and not terms:
             continue                  # one pad number across every part
-        if not _part_confines(rule.condition):
+        confined = _part_confines(rule.condition)
+        if not confined and not _binds_pads_alone(rule.condition):
             rule.router_unhonoured = (
                 f"{_ONE_PART_PREFIX}{term}: routed to only where the condition holds "
                 f"on the named parts' pads alone (B.Reference == 'X', "
@@ -414,7 +417,7 @@ def derive_part_clearance_keepouts(rules, pcb_data) -> List[dict]:
         answers: Dict[tuple, dict] = {}
         for key, fp in sorted((getattr(pcb_data, 'footprints', None) or {}).items()):
             ref = rules.footprint_ids.get(key, (key, None))[0]
-            if not fp.pads or not names_part_of(terms, rules.item_for_pad(fp.pads[0])):
+            if not fp.pads or confined and not names_part_of(terms, rules.item_for_pad(fp.pads[0])):
                 continue
             for pad in fp.pads:
                 if not pad_has_copper(pad) or pad.size_x <= 0 or pad.size_y <= 0:
@@ -455,7 +458,7 @@ def derive_part_clearance_keepouts(rules, pcb_data) -> List[dict]:
                             'part_clearance': True,
                             'tracks_allowed': 'track' not in ks,
                             'vias_allowed': 'via' not in ks, 'nets': nset})
-        rule.router_unhonoured = None
+        rule.router_unhonoured, rule.part_keepout = None, True
         if n_pads:
             rule.honoured = (f"honoured as a part keep-out: {len(bound_nets)} net(s) kept "
                              f"{spec['min']:g} mm (copper edge to pad edge) from {n_pads} "

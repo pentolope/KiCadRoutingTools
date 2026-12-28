@@ -297,7 +297,11 @@ def settle(a, pcb, board, args, finish=False):
     if scope is not None or classes or single:
         nets = scope if scope is not None else sorted(set(expand_net_patterns(pcb, ['*'], quiet=True)) & within)
         poured = {z.net_name for z in pcb.zones if z.net_name and not z.in_footprint}
-        a['route_groups'] = [[_glob(n) for n in call] for call in _calls(pcb, board, nets, base, poured, classes, single, levels)]
+        calls = _calls(pcb, board, nets, base, poured, classes, single, levels)
+        a['route_groups'] = [[_glob(n) for n in call] for call in calls]
+        ahead = next((k for k, call in enumerate(calls) if levels.get(call[0], 0) <= 0), len(calls))
+        if ahead:
+            a['priority_calls'] = ahead
     return a
 
 
@@ -306,6 +310,18 @@ def fanout_nets(a):
     from autoroute import _glob
     return [_glob(n) for n in a['nets']] if a.get('nets') else ['*'], \
         [f'!{_glob(n)}' for n in a.get('restricted_nets') or ()]
+
+
+def calls_in_order(a, groups, open_nets):
+    """The calls GROUPS of a pass in the order it makes them: with nets OPEN on the best board those that route one of them come first,
+    behind the calls of the prioritised nets. What an earlier call laid no later one moves, so a pass that goes on from a board with the
+    ground round an open net's pads cleared gave that ground back to the net that had it, whose group came first"""
+    from autoroute import _glob
+    lost, ahead = {_glob(n) for n in open_nets}, a.get('priority_calls') or 0
+
+    def has(g):
+        return bool(lost & {*g}) or '*' in g and any(f'!{n}' not in g for n in lost)
+    return [*groups[:ahead], *sorted(groups[ahead:], key=lambda g: not has(g))]
 
 
 def call_args(a, patterns):

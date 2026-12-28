@@ -8160,6 +8160,10 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                 print(f"  .kicad_dru rule '{_row['rule']}': relaxing, but held at the "
                       f"class value against {_row['held_by_routed_nets']} obstacle "
                       f"group(s) -- {_row['why']} (#1491)")
+        # #2071: the rules bound to one part's pads, kept as keep-outs round them
+        _parts = [r.name for r in getattr(_rules, 'rules', None) or () if r.part_keepout]
+        if _parts:
+            _dr['part_clearance'] = {'rules': _parts}
         summary['design_rules'] = _dr
     except Exception as _dre:                                   # noqa: BLE001
         summary['design_rules'] = {'error': str(_dre)}
