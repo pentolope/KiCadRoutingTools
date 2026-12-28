@@ -416,7 +416,7 @@ def derive_part_clearance_keepouts(rules, pcb_data) -> List[dict]:
                             'part_clearance': True,
                             'tracks_allowed': 'track' not in ks,
                             'vias_allowed': 'via' not in ks, 'nets': nset})
-        rule.router_unhonoured = None
+        rule.router_unhonoured, rule.part_keepout = None, True
         if n_pads:
             rule.honoured = (f"honoured as a part keep-out: {len(bound_nets)} net(s) kept "
                              f"{spec['min']:g} mm (copper edge to pad edge) from {n_pads} "

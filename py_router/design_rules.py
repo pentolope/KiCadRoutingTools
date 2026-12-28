@@ -404,6 +404,9 @@ class Rule:
     # set by net_keepouts.derive_area_keepouts when the router honours the
     # rule as a net-filtered keep-out: what it honours, for the report
     honoured: Optional[str] = None
+    # #2071: read as keep-outs round the pads of the parts it names
+    # (net_keepouts.derive_part_clearance_keepouts)
+    part_keepout: bool = False
     # #1527: a `disallow` rule the resolver EVALUATES (its condition parses,
     # no rule area) but the routing step does not honour, and why --
     # `unsupported()` lists it while `unsupported` stays None, so check_drc's
