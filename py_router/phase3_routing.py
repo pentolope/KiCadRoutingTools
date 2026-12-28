@@ -653,6 +653,11 @@ def run_phase3_tap_routing(
     net_index = 0
     _p3_pairs = list(_order_nets_by_boxed_in_risk(
         state.pending_multipoint_nets, pcb_data))
+    # --net-priority: highest first here too, the boxed-in order within a level
+    _asked = getattr(config, 'net_priorities', None) or {}
+    if _asked:
+        _p3_pairs.sort(key=lambda t: -_asked.get(t[0], 0))
+    state.phase3_order = []             # the nets whose taps are started, in order
     # Net-story recording: the tap-routing order is part of every deferred
     # terminal's story (which siblings sealed a ball first, and why).
     state.story_phase3_order = [
@@ -675,6 +680,7 @@ def run_phase3_tap_routing(
 
         net_name = pcb_data.nets[net_id].name if net_id in pcb_data.nets else f"net_{net_id}"
         print(f"\n{net_name} (net {net_id}):")
+        state.phase3_order.append(net_id)
         net_start_time = time.time()
 
         # Get the length-matched result (with meanders applied)
