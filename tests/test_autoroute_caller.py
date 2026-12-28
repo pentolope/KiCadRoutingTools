@@ -106,7 +106,7 @@ def calls(td):
     said = [re.search(r'^AUTOROUTE_ANALYSIS: (.*)$', autoroute(b, os.path.join(td, 'x.kicad_pcb'), *asked).stdout, re.M)[1] for b in (src, turned)]
     check(parse_kicad_pcb(turned).nets[count].name == pcb.nets[1].name and said[0].replace('b.kicad_pro', 'turned.kicad_pro') == said[1],
           'a board that numbers its nets the other way has the same analysis', said)
-    args = SimpleNamespace(nets=[], track_width=None, power_nets=[], power_nets_widths=[], keep_pours=False, keep_tracks=False, quick=0,
+    args = SimpleNamespace(nets=[], track_width=None, power_nets=[], power_nets_widths=[], keep_pours=False, keep_tracks=False, retry_unescaped=False, quick=0,
                            diff_pairs=None, net_impedance=[], match_groups=[])
     a = AC.settle(dict(clearance=0.15, board_rules=False, route_groups=[], globs={}, power_nets=[], power_widths={}), pcb, src, args)
     check(a['route_groups'] == [] and not a.get('keep_pours') and 'nets' not in a, 'nothing asked, nothing changed', a)

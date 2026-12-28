@@ -3109,6 +3109,7 @@ def run_plan(board, output, a, work, finish=False, effort_factor=2.0, keep_place
     excl = list(dict.fromkeys(excl + banned))
     fanned = False
     fans = []
+    unfanned = ch.cur
     rungs = a.get('size_rungs') or [dict(name='floor', clearance=a['clearance'],
                                          track=a['track'])]
     # (a differential pair's pins on a part the bus step served: the pair
@@ -3267,7 +3268,7 @@ def run_plan(board, output, a, work, finish=False, effort_factor=2.0, keep_place
             singles = {n for n in its if a['globs'].get(n) in may_rip}
             laid['laid'] += [p for p in zip(its[::2], its[1::2]) if not singles & {*p}]
 
-    return route_passes(ch, a, L, costs, effort_factor, rip=rip, reroute=reroute, pairs=laid)
+    return route_passes(ch, a, L, costs, effort_factor, rip=rip, reroute=reroute, pairs=laid, unfanned=unfanned)
 
 
 def fanout_tips_off_grid(before, after, refs, grid):
@@ -3597,7 +3598,8 @@ def route_rungs(a):
     # (the plan is written before the bus step runs: it takes a step it means to run as kept)
     bus = a.get('bus') or {}
     after = a.get('after_bus', bool(bus.get('buses') and not bus.get('missing')) and any(float(c) < 0 for c in a.get('layer_costs') or ()))
-    return [dict(sizes[0], priced=True), *sizes[1:]] if after or a.get('supply_layers') else sizes
+    out = [dict(sizes[0], priced=True), *sizes[1:]] if after or a.get('supply_layers') else list(sizes)
+    return out + ([dict(sizes[-1], name=caller.UNESCAPED, grid=GRID_FINE)] if a.get('retry_unescaped') and a.get('parts') else [])
 
 
 def rung_costs(a, rung, layers, costs):
@@ -3659,7 +3661,7 @@ def pairs_in_the_way(said, nets, pairs):
     return out
 
 
-def route_passes(ch, a, L, costs, effort_factor=2.0, finish=False, rip=(), reroute=(), pairs=None):
+def route_passes(ch, a, L, costs, effort_factor=2.0, finish=False, rip=(), reroute=(), pairs=None, unfanned=None):
     """6. route every net at the chain's first size rung, and once more on the
     result while nets are open and the effort stays within budget
     (ROUTE_PASSES). Only the first pass keeps signals off
@@ -3685,7 +3687,10 @@ def route_passes(ch, a, L, costs, effort_factor=2.0, finish=False, rip=(), rerou
     (pairs_in_the_way), the last pass would meet the same pair again: it goes
     on from the best board of all without that pair instead, whose two nets
     are routed as singles. That board ships only with fewer open nets; as
-    many, and the pair stays."""
+    many, and the pair stays.
+
+    UNFANNED: the board the fan-outs were given, for the rung that starts
+    without their escapes (autoroute_caller.UNESCAPED)."""
     rungs = route_rungs(a)
     tags = route_tags(a)
 
@@ -3694,7 +3699,7 @@ def route_passes(ch, a, L, costs, effort_factor=2.0, finish=False, rip=(), rerou
              *_rules_args(a, r['clearance']),
              '--track-width', str(a.get('route_track', r['track'])),
              '--via-size', str(a['via']), '--via-drill', str(a['drill']),
-             '--grid-step', str(a['grid'])]
+             '--grid-step', str(r.get('grid', a['grid']))]
         if a.get('board_rules'):
             # the board's own rules: --track-width sizes the Default class,
             # every other class routes at its own width, and a power net of
@@ -3849,6 +3854,12 @@ def route_passes(ch, a, L, costs, effort_factor=2.0, finish=False, rip=(), rerou
                   + f"at the {r['name']} sizes ({r['clearance']:g} mm clearance, {r['track']:g} mm track)",
                   flush=True)
             ch.cur = start
+        if r['name'] == caller.UNESCAPED:
+            ch.cur = caller.without_escapes(ch, a, unfanned, start) if unfanned and best and best[0] else start
+            if ch.cur == start:
+                for tag in tags[k]:
+                    ch.skip(tag, 'no fan-out laid an escape')
+                continue
         base = base_for(r)
         passes = tags[k]
         first = spent = rung_best = None

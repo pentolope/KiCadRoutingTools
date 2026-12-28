@@ -2858,6 +2858,34 @@ def draw_wide(pcb_data, config, results, taps=()):
         results[n]['new_segments'] = [p for s in results[n]['new_segments'] for p in new.get(id(s), (s,))]
 
 
+def draw_ends(pcb_data, config, results, net_clearances=None):
+    """THE PLANNED PIECES THAT MEET A NARROWER TRACK OF THEIR NET, `results` {net id: a route result}, no wider than there is room for: a
+    route starts on the net's own copper wherever that lies, and an escape drawn at the board's least track stands nearer a pad than
+    the run's track may. Such a piece, where it does not clear at its width (pcb_modification.track_clears_fn), is drawn at the widest
+    of the tracks it meets that does; the rest of the route was found clear."""
+    from fab_tiers import note_narrowing
+    from pcb_modification import track_clears_fn
+    met = collections.defaultdict(set)
+    for s in pcb_data.segments:
+        if s.net_id in results:
+            for x, y in ((s.start_x, s.start_y), (s.end_x, s.end_y)):
+                met[s.net_id, s.layer, round(x, 3), round(y, 3)].add(s.width)
+    if not met:
+        return
+    clears, _base = track_clears_fn(_with_the_plan(pcb_data, results), config, config.clearance, net_clearances,
+                                    float(getattr(config, 'board_edge_clearance', 0.0) or 0.0))
+    for nid in sorted(results):
+        for s in results[nid]['new_segments']:
+            at = (s.start_x, s.start_y, s.end_x, s.end_y, s.layer, nid)
+            widths = {w for x, y in (at[:2], at[2:4]) for w in met.get((nid, s.layer, round(x, 3), round(y, 3)), ())
+                      if w < s.width - 1e-6}
+            if widths and not clears(*at, s.width):
+                w = next((w for w in sorted(widths, reverse=True) if clears(*at, w)), None)
+                if w:
+                    note_narrowing(nid, 'track_width', s.width, w, "plan's join to the net's own narrower track")
+                    s.width = w
+
+
 def tap_nets(pcb, tap_ids, model_of=None, pieces=False):
     """THE NETS WHOSE PADS' VIAS THE PLAN LAYS {net id: [(a layer it pours on, where its pour is its own: an object
     with contains_xy(xs, ys), or None for anywhere)]} of the poured nets among `tap_ids`: a zone's outline less the
@@ -3327,6 +3355,7 @@ def plan_run(pcb_data, config, net_ids, net_clearances=None, tap_ids=(), progres
         view = _with_the_plan(pcb_data, config._planned_routes, config._planned_taps)
         for nid, r in [*config._planned_routes.items(), *((t['net_id'], t) for t in config._planned_taps)]:
             narrow_tracks(r['new_segments'], config, nid, view)
+    draw_ends(pcb_data, config, config._planned_routes, ncl)
     # (a route kept as far as it reaches is not the net's route: it is laid as the net's copper before the run
     # routes anything, and the run's search finishes the net from it -- route.py, single_ended_loop)
     _part = {nid for nid in routes if pcb_data.nets[nid].name in set(rep['part'])}

@@ -17,6 +17,9 @@ they are drawn, and an account of the run a program can read.
   finished board (match_lengths.py --group), no two farther apart. The account measures both on the board that ships.
 - `--keep-tracks`: the tracks the board came with are as wide at the end as they were (the last steps straighten no such track
   as it is, but draw a supply's wider).
+- `--retry-unescaped`: where nets stay open after every route pass, the route step runs once more from the board without the
+  fan-outs' escapes, but the pairs', on the fine grid; the better board ships. An escape a part's other pads left no room
+  for a via at its end shuts in the very net it was drawn for, and no pass takes one up for good.
 - `--quick LEVEL`: route.py's own for every route pass, and none of the last steps: a chain to judge a placement by.
 - `--json-out FILE`: the run in one document (`account`).
 
@@ -35,6 +38,9 @@ import argparse
 import json
 import math
 import os
+
+
+UNESCAPED = 'unescaped'            # (the last rung of the route step under --retry-unescaped)
 
 
 class Refused(ValueError):
@@ -74,6 +80,9 @@ def add_args(ap):
                         'or ps between their pads (repeatable)')
     g.add_argument('--keep-tracks', action='store_true',
                    help='the last steps draw no track wider that the board came with')
+    g.add_argument('--retry-unescaped', action='store_true',
+                   help='where nets stay open after every route pass, route once more without the fan-outs\' escapes, and ship '
+                        'the better board')
     g.add_argument('--quick', type=int, choices=(1, 2), default=0, metavar='LEVEL',
                    help='every route pass at route.py\'s --quick LEVEL and none of the last steps: a chain to judge a '
                         'placement by, not to ship')
@@ -235,6 +244,8 @@ def settle(a, pcb, board, args, finish=False):
         a['keep_pours'] = True
     if args.keep_tracks:
         a['keep_tracks'] = True
+    if args.retry_unescaped and not args.quick:
+        a['retry_unescaped'] = True
     if args.keep_pours or args.nets:
         a['no_last_pour'] = True
     if args.power_nets:
@@ -336,6 +347,16 @@ def open_outside(ch, a):
     """The nets outside the scope that are open on the board the chain starts from: none of its business"""
     said = ch.open_nets(ch.cur) if a.get('nets') else None
     return set(said[0]) - set(a['nets']) if said else set()
+
+
+def without_escapes(ch, a, before, board):
+    """BOARD without what the fan-outs laid since BEFORE for any net but a pair's; BOARD itself where that is nothing"""
+    from autoroute import take_up_laid
+    from kicad_parser import parse_kicad_pcb
+    names = {n.name for n in parse_kicad_pcb(board).nets.values() if n.name} - set(a.get('pair_nets') or ())
+    return take_up_laid(ch, before, board, names, 'without_escapes', 'route', said=lambda nets, tracks, vias: (
+        f'nets stay open: every net again from the board without the escapes of {len(nets)} net(s) '
+        f'({tracks} track(s), {vias} via(s))'))
 
 
 def account(ch, a, plan, summary, final, grade):
