@@ -1112,7 +1112,7 @@ def match_lengths(ch, board, grade):
     than it need be, and before the power tracks are drawn wide and the ground is poured, which take what is left. (the board to
     ship, its grade): with the meanders where no net more is open and no KIND of violation has one more, else BOARD as it was"""
     ch.cur, ch.lengths, ch.timing = board, None, None
-    out, said, _ = ch.run('match_lengths', ['{IN}', '{OUT}', *_given_args(ch)], 'lengths', hold=True)
+    out, said, _ = ch.run('match_lengths', ['{IN}', '{OUT}', *_given_args(ch), *caller.match_args(ch.asked)], 'lengths', hold=True)
     if not out or not said:
         ch.end_step()
         return board, grade
@@ -1278,8 +1278,8 @@ def _board_rule_sizes(rules, floor):
     if ring and (via - drill) / 2.0 < float(ring) - 1e-9:
         via = drill + 2.0 * float(ring)
     return dict(clearance=_num(clearance), track=_num(track), via=_num(via), drill=_num(drill),
-                pair_gap=_num(d.get('diff_pair_gap') or floor['pair_gap']),
-                pair_width=_num(d.get('diff_pair_width') or floor['pair_width']))
+                pair_gap=_num(pos(d.get('diff_pair_gap') or floor['pair_gap'], c.get('min_clearance'))),
+                pair_width=_num(pos(d.get('diff_pair_width') or floor['pair_width'], c.get('min_track_width'))))
 
 
 def custom_rule_floors(board, pcb, layers):
@@ -1995,6 +1995,7 @@ class Chain(ChainEvents):
         self.lengths = None         # ({net: what it is out of its length group's limits} on the board to ship, once match_lengths has run on it)
         self.timing = None          # (how far from its strobe or clock the farthest net of each DDR group arrives there, memory_timing)
         self.outside = set()        # (nets no step may route, open before the chain: autoroute_caller.open_outside)
+        self.asked = {}             # (the analysis: what the caller asked, for the steps that are not given it)
         self.route_json = False     # (each route step writes its --json-out beside its board)
         self.unjudged = {}          # ({net: its pour, and why no model of it could be made} of the last grade's open nets nobody could judge)
         # the chain input's declared minimum clearance, which a relaxed
@@ -3020,7 +3021,7 @@ def pair_step_followups(ch, a, pair_in, out, s, before, pairs=None):
 
 def run_plan(board, output, a, work, finish=False, effort_factor=2.0, keep_placement=False, route_json=False):
     ch = Chain(board, work, clearance=a['clearance'], baseline=os.path.abspath(board))
-    ch.finish, ch.route_json = finish, route_json
+    ch.finish, ch.route_json, ch.asked = finish, route_json, a
     ch.outside = caller.open_outside(ch, a)
     L = a['layers']
     costs = [str(c) for c in a['layer_costs']]
@@ -3246,22 +3247,24 @@ def run_plan(board, output, a, work, finish=False, effort_factor=2.0, keep_place
              if not {a['pair_nets'][i], a['pair_nets'][i + 1]} & bus_nets]
     if a['pair_nets'] and not pairs:
         ch.skip('diffpairs', 'the bus step handed on every pair routed')
-    if pairs:
+    for tag, its, more in caller.pair_calls(a, pairs):
         before = ch.drc_nets(ch.cur)
         out, s, _ = ch.run('diff', [
-            '{IN}', '{OUT}', '--nets', *[a['globs'][n] for n in pairs],
+            '{IN}', '{OUT}', '--nets', *[a['globs'][n] for n in its],
             '--track-width', str(a.get('pair_width', _num(max(0.1, a['track'])))),
             '--diff-pair-gap', str(a.get('pair_gap', _num(max(0.1, a['clearance'])))),
             *_rules_args(a),
             '--via-size', str(a['via']), '--via-drill', str(a['drill']),
             '--layers', *L, '--layer-costs', *costs,
-            '--grid-step', str(a['grid'])], 'diffpairs')
+            '--grid-step', str(a['grid']), *more], tag, parent=None if tag == 'diffpairs' else 'diffpairs')
         pair_in = ch.cur
         ch.accept(out)
         if out:
-            rip, reroute = pair_step_followups(ch, a, pair_in, out, s, before, pairs=pairs)
-            singles = {n for n in pairs if a['globs'].get(n) in rip}
-            laid = dict(before=pair_in, laid=[p for p in zip(pairs[::2], pairs[1::2]) if not singles & {*p}])
+            may_rip, again = pair_step_followups(ch, a, pair_in, out, s, before, pairs=its)
+            rip, reroute = [*rip, *may_rip], [*reroute, *again]
+            laid = laid or dict(before=pair_in, laid=[])
+            singles = {n for n in its if a['globs'].get(n) in may_rip}
+            laid['laid'] += [p for p in zip(its[::2], its[1::2]) if not singles & {*p}]
 
     return route_passes(ch, a, L, costs, effort_factor, rip=rip, reroute=reroute, pairs=laid)
 
@@ -3735,7 +3738,7 @@ def route_passes(ch, a, L, costs, effort_factor=2.0, finish=False, rip=(), rerou
         start, out, its = ch.cur, None, None
         for j, nets in enumerate(groups):
             last = j == len(groups) - 1
-            o, summary, _ = ch.run('route', args[:2] + ['--nets', *nets] + args[4:]
+            o, summary, _ = ch.run('route', args[:2] + ['--nets', *nets] + args[4:] + caller.call_args(a, nets)
                                    + ([] if last else ['--defer-audits']),
                                    tag if j == 0 else f'{tag}_g{j + 1}',
                                    parent=None if j == 0 else tag,
@@ -4164,7 +4167,7 @@ def main():
     from kicad_parser import parse_kicad_pcb
     try:
         with contextlib.redirect_stdout(sys.stderr):
-            caller.settle(a, parse_kicad_pcb(args.input_file), args.input_file, args)
+            caller.settle(a, parse_kicad_pcb(args.input_file), args.input_file, args, args.finish)
     except caller.Refused as e:
         print(f"AUTOROUTE: refused: {e}", flush=True)
         return 2

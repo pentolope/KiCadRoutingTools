@@ -3169,6 +3169,15 @@ Options:
                      supplies
   --keep-pours       The planes are the board's own pours, and no step pours
                      any, on the finished board either
+  --diff-pair P N    A pair by its nets' exact names (repeatable), in place of
+                     those found by name
+  --net-impedance PATTERN OHMS
+                     The nets PATTERN selects at the width the stack-up gives
+                     for OHMS (repeatable): differential for pairs, routed by a
+                     pair step of their own, single-ended for others
+  --match-group mm|ps SPREAD PATTERN [...]
+                     Nets to draw together on the finished board, no two
+                     farther apart (repeatable): match_lengths.py --group
   --quick LEVEL      Every route pass at route.py's --quick LEVEL and none of
                      the last steps: a chain to judge a placement by
   --json-out FILE    The run in one document: the analysis, the plan, every

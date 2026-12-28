@@ -13,6 +13,7 @@ The bits of a byte have to arrive together with the strobe that says when to rea
 | a DDR memory | each byte with its strobe, the addresses and commands with the clock, between the controller and each memory | the time a signal takes: within 10 ps, and within 5 where there is ground |
 | a length or a skew rule in its custom rules (`.kicad_dru`) | the nets of that rule | millimetres, as the rule says and as KiCad grades it |
 | both | both: a net that a rule holds stays inside it, and comes as near to its strobe as that lets it | |
+| a group asked for (`--group mm 0.5 NET NET ...`, `--group ps 10 NET NET ...`; `autoroute.py --match-group`) | those nets, no two farther apart | millimetres of a net's copper, or picoseconds between its two pads |
 | neither | nothing: the step does not run | |
 
 A DDR is told by the names of its nets, read as the [DDR auto-grouping](length-matching.md#ddr-auto-grouping) reads them: a strobe (`DQS`), and a command that only a DRAM has (`BA`, `RAS`, `CKE`, ...). An SDRAM without strobes and a HyperRAM are slow enough to do without. `autoroute.py --dry-run` tells you: its plan has a row `lengths`, with the groups, where there is something to match.

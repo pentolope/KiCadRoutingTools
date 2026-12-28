@@ -11,6 +11,10 @@ they are drawn, and an account of the run a program can read.
 - `--keep-pours`: the planes are the board's own pours, and no step pours any, on the finished board either: no planes, no
   block for a supply in tracks, no patch at a converter, no ground on the other layers. --nets asks it too: a pour is
   every net's neighbour.
+- `--diff-pair P N`: the pair step routes these pairs, and none found by name. `--net-impedance PATTERN OHMS`: the nets are
+  routed at the width the stack-up asks for it, on each layer: pairs, a differential target, by a pair step of their own,
+  other nets by a route.py call of their own. `--match-group mm|ps SPREAD PATTERN...`: the nets are drawn together on the
+  finished board (match_lengths.py --group), no two farther apart. The account measures both on the board that ships.
 - `--quick LEVEL`: route.py's own for every route pass, and none of the last steps: a chain to judge a placement by.
 - `--json-out FILE`: the run in one document (`account`).
 
@@ -57,6 +61,15 @@ def add_args(ap):
                    help='the width of each --power-nets pattern, in order')
     g.add_argument('--keep-pours', action='store_true',
                    help='take the planes from the board\'s own pours, and pour none, on the finished board either')
+    g.add_argument('--diff-pair', action='append', nargs=2, default=None, dest='diff_pairs', metavar=('P', 'N'),
+                   help='a differential pair, by its nets\' exact names (repeatable): route_diff.py routes these, and no pair '
+                        'found by name')
+    g.add_argument('--net-impedance', action='append', nargs=2, default=[], metavar=('PATTERN', 'OHMS'),
+                   help='an impedance target for the nets PATTERN selects (repeatable): differential for the nets of pairs, '
+                        'single-ended for others; at the widths the board\'s stack-up gives')
+    g.add_argument('--match-group', action='append', nargs='+', default=[], dest='match_groups', metavar='mm|ps SPREAD PATTERN',
+                   help='a group of nets to draw together on the finished board, no two farther apart than SPREAD mm of track '
+                        'or ps between their pads (repeatable)')
     g.add_argument('--quick', type=int, choices=(1, 2), default=0, metavar='LEVEL',
                    help='every route pass at route.py\'s --quick LEVEL and none of the last steps: a chain to judge a '
                         'placement by, not to ship')
@@ -77,10 +90,92 @@ def scope_of(pcb, patterns):
     return got
 
 
-def _calls(pcb, board, nets, base, poured, classes):
+def _pairs(given, names):
+    """[P, N, P, N..] of the pairs GIVEN; route_diff.py knows a pair by its names, so each has to be one by them"""
+    from net_queries import extract_diff_pair_base
+    flat = []
+    for p, n in given:
+        for x in (p, n):
+            if x not in names or x in flat:
+                raise Refused(f'--diff-pair {p} {n}: {x} is ' + ('in two pairs' if x in flat else 'no net on this board'))
+            flat.append(x)
+        a, b = extract_diff_pair_base(p), extract_diff_pair_base(n)
+        if not (a and b and a[1] and not b[1] and (a[0], a[2]) == (b[0], b[2])):
+            raise Refused(f'--diff-pair {p} {n}: route_diff.py pairs nets by their names, and these are not the positive and '
+                          f'the negative half of one pair (P/N, +/-, _t/_c, DP/DM, positive first)')
+    return flat
+
+
+def _selected(pcb, pattern, within, label):
+    """The nets of WITHIN that PATTERN selects; refused where there is none, or one outside"""
+    from net_queries import expand_net_patterns
+    got = sorted(set(expand_net_patterns(pcb, [pattern], quiet=True)) & {n.name for n in pcb.nets.values() if n.name})
+    if not got or pattern.startswith('!'):
+        raise Refused(f'{label}: {pattern} selects no net')
+    if not within.issuperset(got):
+        raise Refused(f"{label}: {pattern} selects {', '.join(sorted(set(got) - within))}, outside the nets this run routes")
+    return got
+
+
+def _impedance(pcb, given, within, pairs, a):
+    """{net: {'ohms', 'differential', 'widths' {layer: mm}}} of the targets GIVEN"""
+    from impedance import calculate_layer_widths_for_impedance
+    mate, out, solved = {n: pairs[i ^ 1] for i, n in enumerate(pairs)}, {}, {}
+    for pattern, ohms in given:
+        label = f'--net-impedance {pattern} {ohms}'
+        try:
+            target = width(ohms)
+        except (ValueError, argparse.ArgumentTypeError):
+            raise Refused(f'{label}: the ohms must be a finite number > 0') from None
+        got = _selected(pcb, pattern, within, label)
+        if len({n in mate for n in got}) > 1:
+            raise Refused(f'{label}: selects nets of pairs (a differential target) and others (a single-ended one); give each '
+                          f'kind its own pattern')
+        for n in got:
+            if out.setdefault(n, {'ohms': target, 'differential': n in mate})['ohms'] != target:
+                raise Refused(f"--net-impedance: {n} is given {out[n]['ohms']:g} and {target:g} ohm")
+    for n, spec in sorted(out.items()):
+        if spec['differential'] and (out.get(mate[n]) or {}).get('ohms') != spec['ohms']:
+            raise Refused(f'--net-impedance: {n} and {mate[n]} are one pair; give both the same ohms')
+    if out and not pcb.board_info.stackup:
+        raise Refused('--net-impedance: the board declares no stackup, so no width can be solved for a target')
+    for spec in out.values():
+        key = spec['ohms'], spec['differential']
+        if key not in solved:
+            open_ = []
+            solved[key] = calculate_layer_widths_for_impedance(
+                pcb, list(pcb.board_info.copper_layers), key[0], spacing=max(a['pair_gap'], a['clearance']) if key[1] else 0.0,
+                is_differential=key[1], fallback_width=a['track'], unsolved_report=open_)
+            if open_:
+                raise Refused(f"--net-impedance: the stackup solves no width for {key[0]:g} ohm on {', '.join(open_)}")
+        spec['widths'] = {l: round(w, 4) for l, w in solved[key].items()}
+    return out
+
+
+def _groups(pcb, given, within):
+    """[{'unit', 'spread', 'nets'}] of the groups GIVEN"""
+    from match_lengths import asked_groups
+    out = []
+    for g in given:
+        label = f"--match-group {' '.join(g)}"
+        try:
+            unit, spread = g[0], float(g[1])
+        except (IndexError, ValueError):
+            raise Refused(f'{label}: a unit, mm or ps, a spread, and the nets') from None
+        nets = sorted({n for p in g[2:] for n in _selected(pcb, p, within, label)})
+        try:
+            asked_groups(pcb, [(unit, spread, nets)])
+        except ValueError as e:
+            raise Refused(f'{label}: {e}') from None
+        out.append({'unit': unit, 'spread': spread, 'nets': nets})
+    return out
+
+
+def _calls(pcb, board, nets, base, poured, classes, targets=()):
     """The nets of each route.py call of a pass, in order: a group for each requirement the board's pairwise rules make
     (kicad_dru.scoped_route_groups), and of each the nets of a wider class (CLASSES {net: mm} above BASE) first, the widest
-    first. A net with a pour stays with its group's others: the call's plane finalize joins it over what they laid."""
+    first, and those of an impedance target (TARGETS {net: ohms}) in a call of their own. A net with a pour stays with its
+    group's others: the call's plane finalize joins it over what they laid."""
     from kicad_dru import scoped_route_groups
     ids = {n.name: i for i, n in pcb.nets.items() if n.name}
     groups = scoped_route_groups(pcb, board, net_ids=[ids[n] for n in nets])
@@ -88,12 +183,12 @@ def _calls(pcb, board, nets, base, poured, classes):
     for names in [g['names'] for g in groups] or [nets]:
         by = {}
         for n in names:
-            by.setdefault(base if n in poured else max(base, classes.get(n, base)), []).append(n)
+            by.setdefault((base if n in poured else max(base, classes.get(n, base)), dict(targets).get(n, 0.0)), []).append(n)
         out += [by[c] for c in sorted(by, reverse=True)]
     return out
 
 
-def settle(a, pcb, board, args):
+def settle(a, pcb, board, args, finish=False):
     """The analysis A of BOARD (PCB, parsed) as the caller's ARGS have it; returned, and changed in place."""
     from autoroute import _glob, _selects_exactly
     from list_nets import net_clearance_map_by_id
@@ -105,6 +200,14 @@ def settle(a, pcb, board, args):
     if len(args.power_nets) != len(args.power_nets_widths):
         raise Refused(f'--power-nets gives {len(args.power_nets)} pattern(s) and --power-nets-widths '
                       f'{len(args.power_nets_widths)} width(s); give one width per pattern')
+    if args.diff_pairs is not None:
+        a['pair_nets'] = _pairs(args.diff_pairs, names)
+        if not within.issuperset(a['pair_nets']):
+            raise Refused(f"--diff-pair: {', '.join(n for n in a['pair_nets'] if n not in within)} is not among the nets this run routes")
+        alone = [n for n in a['pair_nets'] if not _selects_exactly(_glob(n), n, names)]
+        if alone:
+            raise Refused(f"--diff-pair: no pattern selects only {', '.join(alone)} on this board")
+        a['globs'].update((n, _glob(n)) for n in a['pair_nets'])
     if scope is not None:
         a['nets'] = scope
         a['planes'] = [(n, l) for n, l in a['planes'] if n in within]
@@ -128,6 +231,15 @@ def settle(a, pcb, board, args):
                 a['power_nets'].append(n)
         for k in ('switch_nodes', 'coil_outputs'):
             a[k] = [n for n in a[k] if n not in a['net_widths']]
+    if (args.net_impedance or args.match_groups) and finish:
+        raise Refused('--net-impedance and --match-group: --finish routes only the nets still open')
+    if args.net_impedance:
+        a['net_impedance'] = _impedance(pcb, args.net_impedance, within, a['pair_nets'], a)
+        a['globs'].update((n, _glob(n)) for n in a['net_impedance'])
+    if args.match_groups:
+        a['match_groups'] = _groups(pcb, args.match_groups, within)
+        a['lengths'] = [*(a.get('lengths') or ()), *({'name': f"asked for, {g['spread']:g} {g['unit']}", 'nets': len(g['nets']), 'declared': True}
+                                                    for g in a['match_groups'])]
     a['restricted_nets'] = {n: r for n, r in restricted_nets(pcb, board).items() if n in within}
     base, classes = a['clearance'], {}
     if a.get('board_rules'):
@@ -135,10 +247,11 @@ def settle(a, pcb, board, args):
                    net_clearance_map_by_id(board, {i: n.name for i, n in pcb.nets.items() if n.name}).items()
                    if c > base + 1e-9 and pcb.nets[i].name in within}
     a['class_clearances'] = dict(sorted(classes.items()))
-    if scope is not None or classes:
+    single = {n: t['ohms'] for n, t in (a.get('net_impedance') or {}).items() if not t['differential']}
+    if scope is not None or classes or single:
         nets = scope if scope is not None else sorted(set(expand_net_patterns(pcb, ['*'], quiet=True)) & within)
         poured = {z.net_name for z in pcb.zones if z.net_name and not z.in_footprint}
-        a['route_groups'] = [[_glob(n) for n in call] for call in _calls(pcb, board, nets, base, poured, classes)]
+        a['route_groups'] = [[_glob(n) for n in call] for call in _calls(pcb, board, nets, base, poured, classes, single)]
     return a
 
 
@@ -147,6 +260,52 @@ def fanout_nets(a):
     from autoroute import _glob
     return [_glob(n) for n in a['nets']] if a.get('nets') else ['*'], \
         [f'!{_glob(n)}' for n in a.get('restricted_nets') or ()]
+
+
+def call_args(a, patterns):
+    """What route.py is told besides for the call of these PATTERNS: the impedance its nets are routed at"""
+    targets = {a['globs'].get(n): t['ohms'] for n, t in (a.get('net_impedance') or {}).items() if not t['differential']}
+    ohms = {targets.get(p) for p in patterns}
+    return ['--impedance', str(*ohms)] if len(ohms) == 1 and None not in ohms else []
+
+
+def pair_calls(a, pairs):
+    """[(tag, pair nets, more arguments)]: the pair steps, those without a target first. The legs from the pads to where the
+    pair runs together are drawn at --track-width: with a target at the narrowest width it has on a layer"""
+    of, by = a.get('net_impedance') or {}, {}
+    for n in pairs:
+        by.setdefault((of.get(n) or {}).get('ohms'), []).append(n)
+    return [('diffpairs' + (f'_{o:g}ohm' if o else ''), by[o], ['--impedance', str(o), '--track-width', str(min(of[by[o][0]]['widths'].values()))] if o else [])
+            for o in sorted(by, key=lambda o: o or 0.0)]
+
+
+def match_args(a):
+    return [x for g in a.get('match_groups') or () for x in ('--group', g['unit'], f"{g['spread']:g}", *g['nets'])]
+
+
+def measured(board, a):
+    """What the caller's targets and groups came to on BOARD: {'impedance': {net: its widths by layer and whether every track has the
+    target's}, 'match_groups': [the length or delay of each net, the spread, whether it is within the one asked for]}"""
+    if not board or not (a.get('net_impedance') or a.get('match_groups')):
+        return None
+    from kicad_parser import parse_kicad_pcb
+    from match_lengths import asked_groups
+    pcb = parse_kicad_pcb(board)
+    laid = {}
+    for s in pcb.segments:
+        if s.net_id in pcb.nets:
+            laid.setdefault(pcb.nets[s.net_id].name, {}).setdefault(s.layer, set()).add(round(s.width, 4))
+    out = {'impedance': {n: {**t, 'laid': {l: sorted(w) for l, w in sorted(laid.get(n, {}).items())},
+                             'at_target': bool(laid.get(n)) and all(abs(w - t['widths'].get(l, -1)) <= 1e-3 for l, ws in laid[n].items() for w in ws)}
+                         for n, t in (a.get('net_impedance') or {}).items()}, 'match_groups': []}
+    for g in a.get('match_groups') or ():
+        (its,) = asked_groups(pcb, [(g['unit'], g['spread'], g['nets'])])
+        its.read(pcb)
+        got = {pcb.nets[n].name: v for n, v in its.lengths.items()}
+        spread = None if None in got.values() else max(got.values()) - min(got.values())
+        out['match_groups'].append({**g, 'measured': {n: None if v is None else round(v, 4) for n, v in got.items()},
+                                    'spread_is': None if spread is None else round(spread, 4), 'within': spread is not None and spread <= g['spread'] + 1e-6})
+    return out
 
 
 def open_outside(ch, a):
@@ -177,4 +336,4 @@ def account(ch, a, plan, summary, final, grade):
     return {'status': 'no_board' if not final else 'route_pass' if passes else 'no_route_pass',
             'shipped_step': summary.get('final_tag'), 'shipped_pass': passes[-1] if passes else None,
             'route_steps': steps, 'analysis': a, 'plan': plan, 'steps': ch.steps, 'decisions': ch.decisions,
-            'grade': grade, 'summary': summary}
+            'grade': grade, 'summary': summary, 'match': measured(final, a)}

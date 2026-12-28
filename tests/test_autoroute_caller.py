@@ -92,7 +92,8 @@ def calls(td):
     wide = {'HV_1': 0.4, 'HV_2': 0.6, 'GND': 0.6}
     check(AC._calls(pcb, src, nets, 0.15, {'GND'}, wide) == [['HV_2'], ['HV_1'], ['SIG_A', 'GND']],
           'widest class first, the poured net with the rest', AC._calls(pcb, src, nets, 0.15, {'GND'}, wide))
-    args = SimpleNamespace(nets=[], track_width=None, power_nets=[], power_nets_widths=[], keep_pours=False, quick=0)
+    args = SimpleNamespace(nets=[], track_width=None, power_nets=[], power_nets_widths=[], keep_pours=False, quick=0,
+                           diff_pairs=None, net_impedance=[], match_groups=[])
     a = AC.settle(dict(clearance=0.15, board_rules=False, route_groups=[], globs={}, power_nets=[], power_widths={}), pcb, src, args)
     check(a['route_groups'] == [] and not a.get('keep_pours') and 'nets' not in a, 'nothing asked, nothing changed', a)
 

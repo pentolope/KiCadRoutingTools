@@ -1,6 +1,6 @@
 """The nets of a memory bus, and of every length rule of the board, brought together on the finished board: in time, or in length.
 
-    python3 py_router/match_lengths.py IN.kicad_pcb OUT.kicad_pcb [--given BOARD] [--tolerance PS]
+    python3 py_router/match_lengths.py IN.kicad_pcb OUT.kicad_pcb [--given BOARD] [--tolerance PS] [--group mm|ps SPREAD NET NET ...]
 
 The bits of a byte and the strobe they are read by have to arrive together, so a designer draws the short ones in meanders. No step
 that lays a track knows how long the others of its group will be; here every net is laid and none needs the room any more. A net that
@@ -11,7 +11,8 @@ WHICH NETS, AND BY WHAT. The groups that a length or skew rule of the board's ow
 grades them (check_drc.length_groups). And, with rules or without, the groups of the board's DDR memories, told by the nets' names
 (length_matching.classify_ddr_nets), between the controller and each memory, by the time a signal takes (signal_time): each net of a byte
 to within --tolerance ps of its strobe, each address and command to within it of the clock, and to within half of it where there is
-ground. A net that a rule holds as well stays inside that rule. A synchronous DRAM without strobes, and a HyperRAM, whose strobe is all it
+ground. A net that a rule holds as well stays inside that rule. And the groups asked for with --group, by either: no two of its nets
+farther apart than SPREAD. A synchronous DRAM without strobes, and a HyperRAM, whose strobe is all it
 has of a DDR's, are slow enough to do without.
 
 HOW LONG. As a length rule says; under a skew rule each net against the longest of its group, as KiCad has it. In a DDR's group the strobe,
@@ -137,14 +138,35 @@ class Group:
         return max(its, default=0.0)
 
 
-def groups_on(pcb, board, tolerance=TOLERANCE):
+def asked_groups(pcb, asked):
+    """[Group] of the groups ASKED for [(unit, spread, [net names])]: in mm as a skew rule holds its nets, each by all of its copper; in ps each
+    between its two pads. ValueError, with the reason, for one that cannot be measured so"""
+    ids, out = {n.name: i for i, n in pcb.nets.items() if i and n.name}, []
+    for unit, spread, names in asked:
+        name = f"asked for, {spread:g} {unit}: {', '.join(names[:4])}{', ..' if len(names) > 4 else ''}"
+        gone = [n for n in names if n not in ids]
+        if gone or len(set(names)) < 2 or unit not in ('mm', 'ps') or not spread > 0:
+            raise ValueError(f"a group {name}: " + (f"no net {', '.join(gone)}" if gone else 'two nets or more, mm or ps, and a spread above 0'))
+        its = [ids[n] for n in dict.fromkeys(names)]
+        if unit == 'mm':
+            out.append(Group(name, 'skew', its, None, spread))
+            continue
+        ends = {n: tuple(pcb.pads_by_net.get(n, ())) for n in its}
+        more = [pcb.nets[n].name for n, pads in ends.items() if len(pads) != 2]
+        if more:
+            raise ValueError(f"a group {name}: {', '.join(more)} has not two pads to be timed between")
+        out.append(Group(name, 'time', its, None, spread / 2, False, ends))
+    return out
+
+
+def groups_on(pcb, board, tolerance=TOLERANCE, asked=()):
     """[[Group]]: what is to be matched on the board PCB, read from the file BOARD, one list after the other: the groups of its rules and of the memory
-    nearest to each controller, then of those further on; [] where there is nothing"""
+    nearest to each controller, those ASKED for among them, then of those further on; [] where there is nothing"""
     from check_drc import length_groups
     ids = {n.name: i for i, n in pcb.nets.items() if n.name}
     # (a rule in picoseconds, over a tuning profile, is named by the grade: KiCad times such a net by that profile alone)
     rules = [Group(g['rule'], g['kind'], [ids[n] for n in (*g['lengths'], *g['unmeasured'])], g['min'], g['max'])
-             for g in length_groups(pcb, board) if g['unit'] == 'mm']
+             for g in length_groups(pcb, board) if g['unit'] == 'mm'] + asked_groups(pcb, asked)
     waves = dram_groups(pcb, board, tolerance)
     return [rules + (waves[0] if waves else []), *waves[1:]] if rules or waves else []
 
@@ -849,7 +871,7 @@ def good_for(ps, lead):
 
 
 @a_run
-def match(pcb, board, given=None, tolerance=TOLERANCE, spoilt=None, progress_callback=None):
+def match(pcb, board, given=None, tolerance=TOLERANCE, spoilt=None, progress_callback=None, asked=()):
     """(the tracks of PCB, read from the file BOARD, that go; those that come for them; what was done), the tracks that the board
     GIVEN has as well left as they are. SPOILT(those that go, those that come): asked at the end, {layer} whose meanders have to go again"""
     from design_rules import MATCHED_KINDS, say_rules
@@ -857,7 +879,7 @@ def match(pcb, board, given=None, tolerance=TOLERANCE, spoilt=None, progress_cal
     from net_queries import find_differential_pairs
     from pull_straight import rules_of, runs_own
     from signal_time import SignalTime
-    waves, was = groups_on(pcb, board, tolerance), list(pcb.segments)
+    waves, was = groups_on(pcb, board, tolerance, asked), list(pcb.segments)
     said = {'groups': [], 'matched': [], 'held': False, 'tuned': 0, 'bumps': 0, 'added_mm': 0.0}       # (`held`: every track of theirs stays as it is)
     if not any(waves):
         return [], [], said
@@ -969,12 +991,12 @@ def line_of(g):
             ', not all joined by tracks: nothing to match them to' if low is None and high is None else f', {a} of them out of '
             + (f'{low:.2f} to {high:.2f} mm' if None not in (low, high) else f'{low:.2f} mm and more' if high is None else f'{high:.2f} mm and less') + (f', {b} now' if a else ''))
     else:
-        lead, low, high = g['lead'], *g['window']
+        lead, low, high, of = g['lead'], *g['window'], 'DDR group' if g['lead']['is'] else 'Group'
         if low is None or g['nets'] - g['open'] < 2:
-            return f"  DDR group {g['name']}: {g['nets']} net(s), {g['open']} of them not joined by tracks: nothing to match"
+            return f"  {of} {g['name']}: {g['nets']} net(s), {g['open']} of them not joined by tracks: nothing to match"
         limit = (high - low) / 2
-        out = f"  DDR group {g['name']}: {g['nets']} net(s), " + (
-            f"{a} of them more than {limit:g} ps from " + (f"their {lead['is']}" if lead['nets'] else f"one another (no {lead['is']} among them)")
+        out = f"  {of} {g['name']}: {g['nets']} net(s), " + (
+            f"{a} of them more than {limit:g} ps from " + (f"their {lead['is']}" if lead['nets'] else 'one another' + (f" (no {lead['is']} among them)" if lead['is'] else ''))
             + f", the farthest {g['worst'][0]:.0f} ps; now {b}, the farthest {g['worst'][1]:.0f} ps")
         out += ': ' + good_for_words(g) if lead['nets'] else ''
     show = lambda d: (f"{abs(d['ps']):.0f} ps ({abs(d['mm']):.1f} mm) too " + ('late' if d['ps'] > 0 else 'early') if 'ps' in d else                     # noqa: E731
@@ -1012,12 +1034,23 @@ def main():
     p.add_argument('--tolerance', type=float, default=TOLERANCE, metavar='PS',
                    help='how many ps from its strobe a net of a DDR byte lane may arrive, and an address or command from its clock; half of it is '
                         f'what they are brought to where there is ground (default: {TOLERANCE:g}, for a DDR3 at its top speed)')
+    p.add_argument('--group', action='append', nargs='+', default=[], metavar='mm|ps SPREAD NET',
+                   help='a group of nets (exact names, two or more) to bring together, no two farther apart than SPREAD: mm by all of a net\'s '
+                        'copper, ps between its two pads (repeatable)')
     args = p.parse_args()
+    try:
+        asked = [(g[0], float(g[1]), g[2:]) for g in args.group if len(g) > 3 or p.error('--group: a unit, a spread and two nets or more')]
+    except ValueError:
+        p.error('--group: the spread is a number, after mm or ps')
     if not args.tolerance > 0:
         p.error('--tolerance must be more than 0')
     if os.path.abspath(args.input) == os.path.abspath(args.output):
         p.error('OUT has to be another file than IN, which it is compared with')
     pcb = parse_kicad_pcb(args.input)
+    try:
+        asked_groups(pcb, asked)
+    except ValueError as e:
+        p.error(str(e))
 
     def spoilt(gone, new):
         """the layers whose meanders opened a net in KiCad's fill: those its pours lie on, else all"""
@@ -1029,7 +1062,7 @@ def main():
             print(f"  KiCad's own fill leaves {', '.join(sorted(opened))} open: the meanders on {', '.join(sorted(layers))} go again")
         return layers
     gone, new, said = match(pcb, args.input, parse_kicad_pcb(args.given) if args.given else None, args.tolerance, spoilt,
-                            progress_callback=line_callback())
+                            progress_callback=line_callback(), asked=asked)
     if not write_tracks(args.input, args.output, pcb, gone, new):
         return 1
     if said['matched']:
