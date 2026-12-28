@@ -2996,6 +2996,33 @@ def draw_wide(pcb_data, config, results, taps=()):
         results[n]['new_segments'] = [p for s in results[n]['new_segments'] for p in new.get(id(s), (s,))]
 
 
+def cutters(pcb_data, config, results, run_ids):
+    """{net id: what it cuts}: THE PLANNED ROUTES THAT PART A POUR OF A NET THE RUN DOES NOT ROUTE (`run_ids`: those it does), one after
+    the other with those before it laid, the shortest first. The run joins a pour of its own again where a track has cut it
+    (the plane finalize) and leaves any other as it is; the search pays for the ground beside a pour's edge, the plan does not."""
+    import copy
+    from kicad_parser import pour_zones
+    from pour_guard import PourSplitCheck
+    others = [z for z in pour_zones(pcb_data.zones or []) if z.net_id and z.net_id not in run_ids]
+    if not others:
+        return {}
+    view = copy.copy(pcb_data)
+    view.zones = others
+    pours = PourSplitCheck(view, lambda n, L: config.layer_clearance(L, config.obstacle_clearance(n)), follow=True)
+    out = {}
+    for nid in sorted(results, key=lambda n: (sum(math.hypot(s.end_x - s.start_x, s.end_y - s.start_y) for s in results[n]['new_segments']), n)):
+        by = collections.defaultdict(list)
+        for s in results[nid]['new_segments']:
+            by[s.layer].append(s)
+        for layer, segs in sorted(by.items()):
+            hit = pours.cut(nid, layer, max(s.width for s in segs), [], segs)
+            if hit:
+                out[nid] = hit
+                break
+            pours.commit(nid, [], segs)
+    return out
+
+
 def draw_ends(pcb_data, config, results, net_clearances=None):
     """THE PLANNED PIECES THAT MEET A NARROWER TRACK OF THEIR NET, `results` {net id: a route result}, no wider than there is room for: a
     route starts on the net's own copper wherever that lies, and an escape drawn at the board's least track stands nearer a pad than
@@ -3410,11 +3437,12 @@ def plannable_ids(pcb_data, config, nids, net_clearances):
     return ids
 
 
-def plan_run(pcb_data, config, net_ids, net_clearances=None, tap_ids=(), progress=None, cancel_check=None):
+def plan_run(pcb_data, config, net_ids, net_clearances=None, tap_ids=(), progress=None, cancel_check=None, scope=None):
     """A ROUTE RUN'S PLAN: whole routes for its nets `net_ids` [(name, id)], left on
     `config._planned_routes` for the run's loop to take (the module's text). Made on a base obstacle map of its own,
     built as the run's is and holding every net but those planned: call it once the run's rules stand (its
-    clearances, its guarded pours). A run cancelled meanwhile (`cancel_check`) ends there."""
+    clearances, its guarded pours). A run cancelled meanwhile (`cancel_check`) ends there. `scope`: the names of all the
+    run's nets, those with a pour too (None: every net), whose pours it joins again (cutters)"""
     if not env_knobs.PLAN_TOGETHER or not net_ids:
         return
     t0 = time.time()
@@ -3516,6 +3544,13 @@ def plan_run(pcb_data, config, net_ids, net_clearances=None, tap_ids=(), progres
         for nid, r in [*config._planned_routes.items(), *((t['net_id'], t) for t in config._planned_taps)]:
             narrow_tracks(r['new_segments'], of_plan, nid, view)
     draw_ends(pcb_data, config, config._planned_routes, ncl)
+    _cut = cutters(pcb_data, config, config._planned_routes, {i for i, n in pcb_data.nets.items() if n.name in {*scope}}) if scope else {}
+    if _cut:
+        for nid in _cut:
+            del config._planned_routes[nid], routes[nid]
+        rep['planned'] -= len(_cut)
+        print(f"Plan: {len(_cut)} route(s) left to the search, each parting a pour of a net this run does not route: "
+              + ', '.join(f'{pcb_data.nets[n].name} ({what})' for n, what in list(_cut.items())[:6]) + (', ...' if len(_cut) > 6 else ''), flush=True)
     # (a route kept as far as it reaches is not the net's route: it is laid as the net's copper before the run
     # routes anything, and the run's search finishes the net from it -- route.py, single_ended_loop)
     _part = {nid for nid in routes if pcb_data.nets[nid].name in set(rep['part'])}

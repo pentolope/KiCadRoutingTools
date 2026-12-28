@@ -5815,7 +5815,8 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
         from mirror_pads import into_the_plan, lay_mirror_pads
         _shared = lay_mirror_pads(pcb_data, config, [nid for _, nid in single_ended_nets], net_clearances)
         plan_run(pcb_data, config, single_ended_nets, net_clearances=net_clearances,
-                 tap_ids=list(all_net_ids_to_route), progress=progress_callback, cancel_check=cancel_check)
+                 tap_ids=list(all_net_ids_to_route), progress=progress_callback, cancel_check=cancel_check,
+                 scope=net_names)
         if _shared[0]:
             into_the_plan(pcb_data, config, *_shared, all_swap_vias, all_swap_segments)
         # The supply pads' vias the plan found with the routes are this run's copper outside any
