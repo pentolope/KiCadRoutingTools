@@ -152,6 +152,8 @@ def run(td):
     check((doc['status'], doc['shipped_pass']) == ('route_pass', 'route_g2'), 'the pass that shipped', (doc['status'], doc['shipped_pass']))
     tags = [s['tag'] for s in doc['route_steps']]
     check(tags[:2] == ['route', 'route_g2'] and all(s['summary'] for s in doc['route_steps']), 'every route.py step with its summary', tags)
+    check([s['pass'] for s in doc['route_steps'][:2]] == ['route'] * 2 and all(s['pass'] is None for s in doc['route_steps'] if s['tag'] == 'rails'),
+          'and the pass each is a call of', [(s['tag'], s['pass']) for s in doc['route_steps']])
     routed = [n for s in doc['route_steps'][:2] for n in s['summary']['routed_single']]
     check(sorted(routed) == ['HV_1', 'HV_2', 'PWR', 'SIG_A', 'SIG_B'], 'which name what each routed', routed)
     work = json.load(open(os.path.join(out + '.autoroute', 'plan.json'), encoding='utf-8'))

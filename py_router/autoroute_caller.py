@@ -371,9 +371,9 @@ def open_outside(ch, a):
 
 
 def account(ch, a, plan, summary, final, grade):
-    """--json-out's document. `route_steps`: of each route.py step the shipped board came through, in order, its tag and
-    the summary route.py wrote for it with its own --json-out; `shipped_pass`: the tag of the last of them that was a
-    pass over the nets; `status`: 'route_pass', or 'no_route_pass' (the board is the input's or another step's), or
+    """--json-out's document. `route_steps`: of each route.py step the shipped board came through, in order, its tag,
+    the `pass` over the nets it is a call of (None: another step of route.py) and the summary route.py wrote for it with its
+    own --json-out; `shipped_pass`: the last of those passes; `status`: 'route_pass', or 'no_route_pass' (the board is the input's or another step's), or
     'no_board'. A: the analysis as the run printed it; what it came to route on is the summary's `grid`."""
     by_board, steps, at = {s['log'][:-len('.log')]: s for s in ch.steps if s.get('log')}, [], final
     while at:
@@ -388,7 +388,9 @@ def account(ch, a, plan, summary, final, grade):
         at = ch.came.get(at)
     from autoroute import LAST_PASSES, UNPAIRED, on_tag, route_tags
     heads = {t for tags in route_tags(a) for t in (*tags, on_tag(tags))} | {*LAST_PASSES, UNPAIRED}
-    passes = [s['tag'] for s in steps if s['tag'] in heads or s['tag'].rpartition('_g')[0] in heads]
+    for s in steps:
+        s['pass'] = next((t for t in (s['tag'], s['tag'].rpartition('_g')[0]) if t in heads), None)
+    passes = [s['tag'] for s in steps if s['pass']]
     return {'status': 'no_board' if not final else 'route_pass' if passes else 'no_route_pass',
             'shipped_step': summary.get('final_tag'), 'shipped_pass': passes[-1] if passes else None,
             'route_steps': steps, 'analysis': a, 'plan': plan, 'steps': ch.steps, 'decisions': ch.decisions,
