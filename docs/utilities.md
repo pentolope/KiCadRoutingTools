@@ -3179,7 +3179,37 @@ Options:
                      phantom plane opens when opened or graded before a
                      refill -- route.py's --write-fill (#910), applied to the
                      board autoroute ships.
+  --nets PATTERN [...]
+                     Route only the nets these select, read as route.py reads
+                     its --nets, in every step; the copper of any other net
+                     stays as it is, and the last steps pour nothing
+  --track-width MM   route.py's own for every route step; the fan-outs and the
+                     pair step draw at the narrowest track the board allows
+  --power-nets PATTERN [...] --power-nets-widths MM [...]
+                     route.py's own, ahead of the widths the board asks of its
+                     supplies
+  --keep-pours       The planes are the board's own pours, and no step pours
+                     any, on the finished board either
+  --diff-pair P N    A pair by its nets' exact names (repeatable), in place of
+                     those found by name
+  --net-impedance PATTERN OHMS
+                     The nets PATTERN selects at the width the stack-up gives
+                     for OHMS (repeatable): differential for pairs, routed by a
+                     pair step of their own, single-ended for others
+  --match-group mm|ps SPREAD PATTERN [...]
+                     Nets to draw together on the finished board, no two
+                     farther apart (repeatable): match_lengths.py --group
+  --keep-tracks      The last steps draw no track wider that the board came with
+  --quick LEVEL      Every route pass at route.py's --quick LEVEL and none of
+                     the last steps: a chain to judge a placement by
+  --json-out FILE    The run in one document: the analysis, the plan, every
+                     step and decision, the grade, and the summary route.py
+                     wrote for each route step the shipped board came through
 ```
+
+With `--board-rules` a net class wider than the run's clearance is routed in a
+`route.py` call of its own, before the others. A net a rule of the board keeps
+off a layer or forbids a via is left out of the fan-outs, which hold no such rule.
 
 ### The steps
 

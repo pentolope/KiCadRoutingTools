@@ -85,6 +85,9 @@ PAIRS = [
 # Keep this list SHORT and justified -- every entry is a place the two fronts
 # genuinely differ, not a place we gave up.
 CLI_ONLY_OK = {
+    # route.py --rails-given BOARD names the board a CHAIN of CLI steps started
+    # from; the GUI's finishing step works on the live board
+    "rails_given": "names a CLI chain's starting board; the GUI routes the live board and runs no chain",
     # --json-out writes the merged JSON_SUMMARY to a FILE for the stress
     # harness to scrape. The GUI consumes results in-memory (return_results=
     # True) and has no summary-file output, so there is nothing to point at.
