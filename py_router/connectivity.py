@@ -864,6 +864,40 @@ def get_terminal_component_info(
     for _vlist in vias_by_component.values():
         _vlist.sort(key=lambda v: (v.x, v.y))
 
+    # Each unjoined locked via with a terminal of its own (get_multipoint_net_pads)
+    # is a component of its own: the island is finished only when every such
+    # via is joined, so each needs its own edge, landed at the via.
+    if has_locked_via(pcb_data, net_id):
+        _copper = list(getattr(pcb_data.board_info, 'copper_layers', None)
+                       or ['F.Cu', 'B.Cu'])
+        _held = {(v.x, v.y): v for v, _free in
+                 unjoined_locked_vias(pcb_data, net_id, _copper)}
+        _via_root = {id(net_vias[_i]): uf.find(_p) for _i, _p in
+                     (graph.get('via_index_repr') or {}).items()
+                     if _i < len(net_vias)}
+        _terms: Dict[int, List[int]] = {}
+        for i, info in enumerate(pad_info):
+            obj = info[5] if len(info) > 5 else None
+            if obj is None or id(obj) in pad_obj_repr:
+                continue
+            _v = next((v for (vx, vy), v in _held.items()
+                       if abs(vx - info[3]) <= 1e-6 and abs(vy - info[4]) <= 1e-6),
+                      None)
+            if _v is not None and id(_v) in _via_root:
+                _terms.setdefault(id(_v), []).append(i)
+        _by_root: Dict[int, list] = {}
+        for _v in sorted(_held.values(), key=lambda v: (v.x, v.y)):
+            if id(_v) in _terms:
+                _by_root.setdefault(_via_root[id(_v)], []).append(_v)
+        for _root, _vs in _by_root.items():
+            for _v in _vs:
+                _new = ('held via', _v.x, _v.y)
+                for i in _terms[id(_v)]:
+                    components[i] = _new
+                vias_by_component[_root] = [v for v in vias_by_component.get(_root, [])
+                                            if v is not _v]
+                vias_by_component[_new] = [_v]
+
     # CANONICAL component LABELS. uf.find() returns an arbitrary representative
     # decided by the union ORDER, which follows the order segments sit in the
     # board -- and the GUI and CLI hold identical copper in different order. The
@@ -1366,6 +1400,46 @@ def routable(items) -> list:
     return [x for x in items if not getattr(x, 'sense', '')]
 
 
+def has_locked_via(pcb_data: PCBData, net_id: int) -> bool:
+    """True when the net has a KiCad-locked via (unjoined_locked_vias' cheap
+    first test)."""
+    return any(v.net_id == net_id and getattr(v, 'locked', False)
+               for v in pcb_data.vias)
+
+
+def unjoined_locked_vias(pcb_data: PCBData, net_id: int,
+                         layers) -> List[Tuple[Via, List[str]]]:
+    """The net's KiCad-locked vias that its copper reaches on ONE layer only
+    (KiCad's `via_dangling`, graded by check_weird.via_support_parts), each
+    with the layers of `layers` it spans that nothing of the net reaches.
+
+    No pass may move or remove a locked via, so its island is finished only
+    by copper landing on the via on one of those layers: landing anywhere
+    else on the island joins the island and leaves the via dangling. Sorted
+    by position."""
+    locked = sorted(routable(v for v in pcb_data.vias
+                             if v.net_id == net_id and getattr(v, 'locked', False)),
+                    key=lambda v: (v.x, v.y))
+    if not locked:
+        return []
+    from check_weird import via_support_parts
+    copper = list(getattr(pcb_data.board_info, 'copper_layers', None)
+                  or ['F.Cu', 'B.Cu'])
+    segs = routable(s for s in pcb_data.segments if s.net_id == net_id)
+    pads = routable(pcb_data.pads_by_net.get(net_id, []))
+    zones = [z for z in pcb_data.zones if z.net_id == net_id]
+    out = []
+    for v in locked:
+        span, fixed, by_seg = via_support_parts(v, segs, pads, zones, copper)
+        reached = set(fixed) | set(by_seg.values())
+        if len(span) < 2 or len(reached) != 1:
+            continue
+        free = [layer for layer in layers if layer in span and layer not in reached]
+        if free:
+            out.append((v, free))
+    return out
+
+
 def segment_end_rows(seg, coord, layer_idx) -> List[Tuple]:
     """A segment's endpoint rows ``(gx, gy, layer_idx, x, y)``, one per grid
     cell: both ends when they snap to different cells; else the START, unless
@@ -1482,9 +1556,82 @@ def get_net_endpoints_anchor_split(pcb_data: PCBData, net_id: int,
     return side_a, side_b, None
 
 
+def _land_at_unjoined_vias(pcb_data: PCBData, net_id: int,
+                           config: GridRouteConfig, sources, targets):
+    """`sources` / `targets` with each side that lies on the island of an
+    unjoined locked via (unjoined_locked_vias) replaced by that via's rows
+    on its free layers: the route then joins the island through the via."""
+    if not has_locked_via(pcb_data, net_id):
+        return sources, targets
+    held = unjoined_locked_vias(pcb_data, net_id, config.routable_layers())
+    if not held:
+        return sources, targets
+    from check_connected import check_net_connectivity
+    segs = routable(s for s in pcb_data.segments if s.net_id == net_id)
+    vias = routable(v for v in pcb_data.vias if v.net_id == net_id)
+    pads = routable(pcb_data.pads_by_net.get(net_id, []))
+    zones = [z for z in pcb_data.zones if z.net_id == net_id]
+    graph = check_net_connectivity(net_id, segs, vias, pads, zones,
+                                   return_graph=True,
+                                   pcb_data=pcb_data).get('graph') or {}
+    uf = UnionFind()
+    for a, b in graph.get('edges', []):
+        uf.union(a, b)
+    via_root = {id(vias[i]): uf.find(p)
+                for i, p in (graph.get('via_index_repr') or {}).items()}
+    pad_root = {id(pads[i]): uf.find(p)
+                for i, p in (graph.get('pad_index_repr') or {}).items()}
+    layers = list(config.layers)
+    coord = GridCoord(config.grid_step)
+
+    def root_of(row):
+        x, y, layer = row[3], row[4], layers[row[2]]
+        for i, s in enumerate(segs):
+            if s.layer != layer:
+                continue
+            for j, (ex, ey) in enumerate(((s.start_x, s.start_y),
+                                          (s.end_x, s.end_y))):
+                if abs(ex - x) <= COINCIDENCE_TOL and abs(ey - y) <= COINCIDENCE_TOL:
+                    return uf.find(2 * i + j)
+        for v in vias:
+            if abs(v.x - x) <= 1e-6 and abs(v.y - y) <= 1e-6 and id(v) in via_root:
+                return via_root[id(v)]
+        for p in pads:
+            if abs(p.global_x - x) <= 1e-6 and abs(p.global_y - y) <= 1e-6 \
+                    and id(p) in pad_root:
+                return pad_root[id(p)]
+        return None
+
+    held_rows = {}
+    for v, free in held:
+        root = via_root.get(id(v))
+        if root is None:
+            continue
+        gx, gy = coord.to_grid(v.x, v.y)
+        held_rows.setdefault(root, []).extend(
+            (gx, gy, layers.index(layer), v.x, v.y) for layer in free)
+    out = []
+    for side in (sources, targets):
+        roots = {root_of(r) for r in side}
+        hit = sorted(r for r in roots if r in held_rows)
+        if hit:
+            side = [r for r in side if root_of(r) not in held_rows]
+            for r in hit:
+                side.extend(held_rows[r])
+        out.append(side)
+    return out[0], out[1]
+
+
 def get_net_endpoints(pcb_data: PCBData, net_id: int, config: GridRouteConfig,
-                      use_stub_free_ends: bool = False) -> Tuple[List, List, str]:
+                      use_stub_free_ends: bool = False,
+                      land_at_locked_vias: bool = False) -> Tuple[List, List, str]:
     """Deterministic wrapper: sort the endpoint lists by POSITION.
+
+    `land_at_locked_vias` (the route's own call only) replaces a side lying on
+    an unjoined locked via's island with the via on its free layers
+    (_land_at_unjoined_vias). Every other caller -- the layer-swap pre-pass,
+    the plan, the diagnostics -- reads the island on every layer it reaches:
+    the via already takes it across, so it needs no new one.
 
     The candidate lists are built by walking pcb_data.segments / pads, so their
     ORDER follows the order copper happens to sit in the board. Consumers take
@@ -1514,6 +1661,9 @@ def get_net_endpoints(pcb_data: PCBData, net_id: int, config: GridRouteConfig,
     """
     sources, targets, err = _get_net_endpoints_ordered(
         pcb_data, net_id, config, use_stub_free_ends)
+    if sources and targets and land_at_locked_vias and not use_stub_free_ends:
+        sources, targets = _land_at_unjoined_vias(pcb_data, net_id, config,
+                                                  sources, targets)
     if sources:
         sources = sorted(sources)
     if targets:
@@ -2022,6 +2172,9 @@ def _get_multipoint_net_pads_unordered(
                 unconnected_pads.append(pad)
 
         endpoint_info = []
+        _held_ids = ({id(v) for v, _free in unjoined_locked_vias(
+            pcb_data, net_id, config.routable_layers())}
+            if has_locked_via(pcb_data, net_id) else set())
         for gi, group in enumerate(groups):
             # #545 F4: prefer a VIA of the group as its representative
             # terminal. The old choice, free_ends[0], is the SORTED-SMALLEST
@@ -2041,8 +2194,11 @@ def _get_multipoint_net_pads_unordered(
                              if any(abs(v.x - px) < 0.05 and abs(v.y - py) < 0.05
                                     for px, py in _gpts)),
                             key=lambda v: (v.x, v.y))
-            if _gvias:
-                _gv = _gvias[0]
+            # Each unjoined locked via is a terminal of its own: one route
+            # into the island joins one via, and every one must be joined.
+            _reps = [v for v in _gvias if id(v) in _held_ids] or _gvias[:1]
+            _placed = False
+            for _gv in _reps:
                 _vlayer = next(
                     (_sg.layer for _sg in group
                      if (abs(_sg.start_x - _gv.x) < 0.05
@@ -2056,7 +2212,9 @@ def _get_multipoint_net_pads_unordered(
                     endpoint_info.append((gx, gy, layer_idx, _gv.x, _gv.y,
                                           _make_endpoint_stub(_gv.x, _gv.y,
                                                               _vlayer, net_id)))
-                    continue
+                    _placed = True
+            if _placed:
+                continue
             free_ends = find_stub_free_ends(group, net_pads)
             if free_ends:
                 x, y, layer = free_ends[0]
