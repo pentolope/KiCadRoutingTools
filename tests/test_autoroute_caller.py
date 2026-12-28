@@ -92,6 +92,8 @@ def calls(td):
     wide = {'HV_1': 0.4, 'HV_2': 0.6, 'GND': 0.6}
     check(AC._calls(pcb, src, nets, 0.15, {'GND'}, wide) == [['HV_2'], ['HV_1'], ['SIG_A', 'GND']],
           'widest class first, the poured net with the rest', AC._calls(pcb, src, nets, 0.15, {'GND'}, wide))
+    got = AC._calls(pcb, src, nets, 0.15, {'GND'}, wide, levels={'SIG_A': 3, 'HV_1': 2, 'GND': 1})
+    check(got == [['SIG_A'], ['HV_1'], ['GND'], ['HV_2']], 'a prioritised net before all, in a call of its requirement', got)
     args = SimpleNamespace(nets=[], track_width=None, power_nets=[], power_nets_widths=[], keep_pours=False, quick=0,
                            diff_pairs=None, net_impedance=[], match_groups=[])
     a = AC.settle(dict(clearance=0.15, board_rules=False, route_groups=[], globs={}, power_nets=[], power_widths={}), pcb, src, args)
@@ -127,6 +129,8 @@ def run(td):
     near = min((line(s).distance(line(t)) for n in ('HV_1', 'HV_2') for _w, s in laid[n] for m in laid if m != n
                 for _v, t in laid[m] if s.layer == t.layer), default=9)
     check(near >= 0.4 - 1e-6, 'and keeps its clearance', near)
+
+    check(doc['analysis']['class_widths'] == {'HV_1': 0.2, 'HV_2': 0.2}, 'the analysis names the widths of the classes', doc['analysis']['class_widths'])
 
     print('3. its account')
     check((doc['status'], doc['shipped_pass']) == ('route_pass', 'route_g2'), 'the pass that shipped', (doc['status'], doc['shipped_pass']))

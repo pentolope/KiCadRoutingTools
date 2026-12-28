@@ -84,7 +84,7 @@ def loops(td):
     m, t, rec = route(src, 'first', '--net-priority', 'M_4:2', env=searched)
     check(m == ['M_4'] + [n for n in main_ if n != 'M_4'], 'the main loop starts M_4, then the others as before', m)
     check(t == ['M_4'] + [n for n in taps if n != 'M_4'], 'Phase 3 too', t)
-    check(rec == {'levels': {'M_4': 2}, 'main_loop': ['M_4'], 'phase3': ['M_4'], 'honoured': True},
+    check(rec == {'levels': {'M_4': 2}, 'main_loop': ['M_4'], 'phase3': ['M_4'], 'others': len(main_) - 1, 'honoured': True},
           'the summary says so', rec)
 
 

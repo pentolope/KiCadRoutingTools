@@ -9,8 +9,8 @@ they are drawn, and an account of the run a program can read.
 - `--power-nets PATTERN...` with `--power-nets-widths MM...`: route.py's own, one width a pattern, ahead of what the board
   asks of a supply (autoroute.rail_widths).
 - `--keep-pours`: the planes are the board's own pours, and no step pours any, on the finished board either: no planes, no
-  block for a supply in tracks, no patch at a converter, no ground on the other layers. --nets asks it too: a pour is
-  every net's neighbour.
+  block for a supply in tracks, no patch at a converter, no ground on the other layers. With --nets the planes of its nets
+  are poured, where they are not drawn, but nothing on the finished board: such a pour is every net's neighbour.
 - `--diff-pair P N`: the pair step routes these pairs, and none found by name. `--net-impedance PATTERN OHMS`: the nets are
   routed at the width the stack-up asks for it, on each layer: pairs, a differential target, by a pair step of their own,
   other nets by a route.py call of their own. `--match-group mm|ps SPREAD PATTERN...`: the nets are drawn together on the
@@ -50,7 +50,7 @@ def add_args(ap):
     g = ap.add_argument_group('what the caller asks (autoroute_caller.py)')
     g.add_argument('--nets', nargs='+', default=[], metavar='PATTERN',
                    help='route only the nets these patterns select, read as route.py reads its --nets, in every step; '
-                        'the copper of any other net stays as it is, and no step pours')
+                        'the copper of any other net stays as it is, and the last steps pour nothing')
     g.add_argument('--track-width', type=width, default=None, metavar='MM',
                    help='route.py\'s --track-width for every route step; the fan-outs and the pair step draw at the '
                         'narrowest track the board allows')
@@ -171,27 +171,37 @@ def _groups(pcb, given, within):
     return out
 
 
-def _calls(pcb, board, nets, base, poured, classes, targets=()):
+def _calls(pcb, board, nets, base, poured, classes, targets=(), levels=()):
     """The nets of each route.py call of a pass, in order: a group for each requirement the board's pairwise rules make
     (kicad_dru.scoped_route_groups), and of each the nets of a wider class (CLASSES {net: mm} above BASE) first, the widest
     first, and those of an impedance target (TARGETS {net: ohms}) in a call of their own. A net with a pour stays with its
-    group's others: the call's plane finalize joins it over what they laid."""
+    group's others: the call's plane finalize joins it over what they laid.
+
+    LEVELS {net: --net-priority above 0}: those nets come before every other, the highest first, with a new call wherever
+    the next is of another requirement."""
     from kicad_dru import scoped_route_groups
     ids = {n.name: i for i, n in pcb.nets.items() if n.name}
     groups = scoped_route_groups(pcb, board, net_ids=[ids[n] for n in nets])
-    out = []
-    for names in [g['names'] for g in groups] or [nets]:
-        by = {}
-        for n in names:
-            by.setdefault((base if n in poured else max(base, classes.get(n, base)), dict(targets).get(n, 0.0)), []).append(n)
-        out += [by[c] for c in sorted(by, reverse=True)]
-    return out
+    needs = {n: (k, -(base if n in poured else max(base, classes.get(n, base))), -dict(targets).get(n, 0.0))
+             for k, names in enumerate([g['names'] for g in groups] or [nets]) for n in names}
+    out, last = [], None
+    for n in sorted((n for n in needs if dict(levels).get(n, 0) > 0), key=lambda n: (-levels[n], needs[n], n)):
+        if needs[n] != last:
+            out.append([])
+        out[-1].append(n)
+        last = needs[n]
+    by = {}
+    for n in needs:
+        if dict(levels).get(n, 0) <= 0:
+            by.setdefault(needs[n], []).append(n)
+    return out + [by[k] for k in sorted(by)]
 
 
 def settle(a, pcb, board, args, finish=False):
     """The analysis A of BOARD (PCB, parsed) as the caller's ARGS have it; returned, and changed in place."""
     from autoroute import _glob, _selects_exactly
-    from list_nets import net_clearance_map_by_id
+    from list_nets import net_clearance_map_by_id, net_track_width_map_by_id
+    from net_ordering import resolve_net_priorities
     from net_keepouts import restricted_nets
     from net_queries import expand_net_patterns, identify_power_nets
     names = sorted({n.name for n in pcb.nets.values() if n.name})
@@ -216,8 +226,10 @@ def settle(a, pcb, board, args, finish=False):
             a[k] = [n for n in a[k] if n in within]
     if args.track_width is not None:
         a['route_track'] = args.track_width
-    if args.keep_pours or args.nets:
+    if args.keep_pours:
         a['keep_pours'] = True
+    if args.keep_pours or args.nets:
+        a['no_last_pour'] = True
     if args.quick:
         a['quick'] = args.quick
     if args.power_nets:
@@ -247,11 +259,17 @@ def settle(a, pcb, board, args, finish=False):
                    net_clearance_map_by_id(board, {i: n.name for i, n in pcb.nets.items() if n.name}).items()
                    if c > base + 1e-9 and pcb.nets[i].name in within}
     a['class_clearances'] = dict(sorted(classes.items()))
+    if a.get('board_rules'):
+        a['class_widths'] = {pcb.nets[i].name: round(w, 4) for i, w in sorted(net_track_width_map_by_id(
+            board, {i: n.name for i, n in pcb.nets.items() if n.name in within}).items())}
+    levels = {}
+    if a.get('net_priority'):
+        levels = {pcb.nets[i].name: n for i, n in resolve_net_priorities(pcb, a['net_priority']).items() if pcb.nets[i].name in within}
     single = {n: t['ohms'] for n, t in (a.get('net_impedance') or {}).items() if not t['differential']}
     if scope is not None or classes or single:
         nets = scope if scope is not None else sorted(set(expand_net_patterns(pcb, ['*'], quiet=True)) & within)
         poured = {z.net_name for z in pcb.zones if z.net_name and not z.in_footprint}
-        a['route_groups'] = [[_glob(n) for n in call] for call in _calls(pcb, board, nets, base, poured, classes, single)]
+        a['route_groups'] = [[_glob(n) for n in call] for call in _calls(pcb, board, nets, base, poured, classes, single, levels)]
     return a
 
 

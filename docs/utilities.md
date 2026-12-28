@@ -3161,7 +3161,7 @@ Options:
   --nets PATTERN [...]
                      Route only the nets these select, read as route.py reads
                      its --nets, in every step; the copper of any other net
-                     stays as it is, and no step pours
+                     stays as it is, and the last steps pour nothing
   --track-width MM   route.py's own for every route step; the fan-outs and the
                      pair step draw at the narrowest track the board allows
   --power-nets PATTERN [...] --power-nets-widths MM [...]

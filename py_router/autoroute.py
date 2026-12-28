@@ -1069,7 +1069,7 @@ def patch_switch_nodes(ch, a, board):
 def finish_with_patches(ch, a, board, grade):
     """The finishing step (finish_rails) on BOARD with a patch on each switch node; without them where the board with both
     is not the one it ships"""
-    patched = patch_switch_nodes(ch, a, board) if a.get('switch_nodes') and not a.get('keep_pours') else board
+    patched = patch_switch_nodes(ch, a, board) if a.get('switch_nodes') and not a.get('no_last_pour') else board
     out, got = finish_rails(ch, a, patched, grade)
     if patched != board and out == patched:
         ch.decide('switch_nodes', False, 'the board with the patches did not come out of the finishing step graded as well as '
@@ -1270,7 +1270,7 @@ def _board_rule_sizes(rules, floor):
     def pos(*vals):
         vs = [float(v) for v in vals if v]
         return max(vs) if vs else None
-    clearance = d.get('clearance') or c.get('min_clearance') or floor['clearance']
+    clearance = pos(d.get('clearance'), c.get('min_clearance')) or floor['clearance']
     track = pos(d.get('track_width'), c.get('min_track_width')) or floor['track']
     via = pos(d.get('via_diameter'), c.get('min_via_diameter')) or floor['via']
     drill = pos(d.get('via_drill'), c.get('min_through_hole_diameter')) or floor['drill']
@@ -2413,7 +2413,7 @@ def plan_steps(a, finish=False, effort_factor=2.0, keep_placement=False):
         rows.append({'tag': 'last', 'tool': 'none', 'what': 'no last step', 'optional': True,
                      'why': '--quick judges a placement; the board is not to ship'})
     last = not a.get('quick')
-    if last and len(a['layers']) > 2 and not a.get('keep_pours'):
+    if last and len(a['layers']) > 2 and not a.get('no_last_pour'):
         row('supplies', 'supply_blocks', 'pour the supplies that lie in tracks, each on an inner layer where the finished '
             'copper leaves it room', 'as designers do (poured_supplies); poured before the routing every step would fill '
             'them again and the arrays would lose the room')
@@ -2430,7 +2430,7 @@ def plan_steps(a, finish=False, effort_factor=2.0, keep_placement=False):
             why += ["the bits of a DDR memory's byte have to arrive with their strobe, and its addresses with the clock"] if not all(g['declared'] for g in its) else []
             row('lengths', 'match_lengths', f"draw the nets of {len(its)} group(s) equally long: {'; '.join(g['name'] for g in its[:6])}"
                 + ('; ...' if len(its) > 6 else ''), ', and '.join(why) + '; by meanders in the ground left beside their tracks, now that every net is laid')
-        if a.get('switch_nodes') and not a.get('keep_pours'):
+        if a.get('switch_nodes') and not a.get('no_last_pour'):
             row('switch_nodes', 'switch_patches', f"lay a patch on each switch node, {', '.join(a['switch_nodes'])}, on the coil's "
                 "other side and at the converter's input", 'the whole current of a converter runs there; as short and as wide as '
                 'the pads, and only where that is as wide as the next step makes a track at best')
@@ -2438,7 +2438,7 @@ def plan_steps(a, finish=False, effort_factor=2.0, keep_placement=False):
             row('rails', 'route', 'draw the power tracks as wide as they fit on the board to ship',
                 'the finishing step (route.py --rails-only): after every step that lays copper, '
                 'so that no pass finds less room for it')
-        if a.get('grounds') and not a.get('keep_pours'):
+        if a.get('grounds') and not a.get('no_last_pour'):
             row('ground', 'pour_last', f"pour {a['grounds'][0]} on every copper layer it is not poured on",
                 'beneath the pours there, on the board to ship: a pour that stands while the board is routed is filled '
                 'again by every step, and what the tracks leave is known now')
@@ -4163,7 +4163,9 @@ def main():
     a = analyze(args.input_file, finish=args.finish, plane_cost=args.plane_layer_cost,
                 board_rules=args.board_rules, floor_first=args.floor_first,
                 keep_placement=args.keep_placement, bus_step=args.bus_step,
-                lengths=args.match_lengths, keep_pours=bool(args.keep_pours or args.nets), fine_track=args.track_width is not None)
+                lengths=args.match_lengths, keep_pours=args.keep_pours, fine_track=args.track_width is not None)
+    if args.net_priority:
+        a['net_priority'] = list(args.net_priority)
     from kicad_parser import parse_kicad_pcb
     try:
         with contextlib.redirect_stdout(sys.stderr):
@@ -4171,8 +4173,6 @@ def main():
     except caller.Refused as e:
         print(f"AUTOROUTE: refused: {e}", flush=True)
         return 2
-    if args.net_priority:
-        a['net_priority'] = list(args.net_priority)
     print("AUTOROUTE_ANALYSIS: " + json.dumps(a, sort_keys=True), flush=True)
     plan = plan_steps(a, finish=args.finish, effort_factor=args.effort_factor,
                       keep_placement=args.keep_placement)
@@ -4219,7 +4219,7 @@ def main():
                                     'state': 'skipped', 't': round(time.time(), 3),
                                     'reason': ch.skipped.get(r['tag'], 'not reached')})
     last = final and not a.get('quick')
-    if last and len(a['layers']) > 2 and not a.get('keep_pours'):
+    if last and len(a['layers']) > 2 and not a.get('no_last_pour'):
         final, grade = ship_by_supplies(ch, a, final, grade)
     if last:
         final, grade = pull_straight(ch, final, grade)
@@ -4228,7 +4228,7 @@ def main():
     if last and (a['power_nets'] or a['switch_nodes']):
         # (before the plan and the summary are written: they name the board that ships)
         final, grade = finish_with_patches(ch, a, final, grade)
-    if last and a.get('grounds') and not a.get('keep_pours'):
+    if last and a.get('grounds') and not a.get('no_last_pour'):
         final, grade = pour_ground(ch, a, final, grade)
     links = None
     if last:
