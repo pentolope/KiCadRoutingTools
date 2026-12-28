@@ -4176,6 +4176,8 @@ def main():
         return 2
     print("AUTOROUTE_ANALYSIS: " + json.dumps(a, sort_keys=True), flush=True)
     stated = json.loads(json.dumps(a))  # (the chain changes A on its way: the grid the escapes leave it)
+    if args.quick:
+        a['quick'] = args.quick
     plan = plan_steps(a, finish=args.finish, effort_factor=args.effort_factor,
                       keep_placement=args.keep_placement)
     emit('AUTOROUTE_PLAN', plan)

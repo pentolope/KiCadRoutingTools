@@ -186,8 +186,9 @@ def _calls(pcb, board, nets, base, poured, classes, targets=(), levels=()):
     from kicad_dru import scoped_route_groups
     ids = {n.name: i for i, n in pcb.nets.items() if n.name}
     groups = scoped_route_groups(pcb, board, net_ids=[ids[n] for n in nets])
+    groups.sort(key=lambda g: (not g['bound'], len(g['names']), sorted(g['names'])))
     needs = {n: (k, -(base if n in poured else max(base, classes.get(n, base))), -dict(targets).get(n, 0.0))
-             for k, names in enumerate([g['names'] for g in groups] or [nets]) for n in names}
+             for k, names in enumerate([g['names'] for g in groups] or [nets]) for n in sorted(names)}
     out, last = [], None
     for n in sorted((n for n in needs if dict(levels).get(n, 0) > 0), key=lambda n: (-levels[n], needs[n], n)):
         if needs[n] != last:
@@ -236,11 +237,10 @@ def settle(a, pcb, board, args, finish=False):
         a['keep_tracks'] = True
     if args.keep_pours or args.nets:
         a['no_last_pour'] = True
-    if args.quick:
-        a['quick'] = args.quick
     if args.power_nets:
         ids = identify_power_nets(pcb, args.power_nets, args.power_nets_widths)
-        a['net_widths'] = {pcb.nets[i].name: w for i, w in sorted(ids.items()) if pcb.nets[i].name in within}
+        # (by name, as everything here: the numbers of the nets change with every writing of the board)
+        a['net_widths'] = {n: w for n, w in sorted((pcb.nets[i].name, w) for i, w in ids.items()) if n in within}
         for n, w in a['net_widths'].items():
             if not _selects_exactly(_glob(n), n, names):
                 raise Refused(f'--power-nets: no pattern selects only {n} on this board')

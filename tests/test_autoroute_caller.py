@@ -91,10 +91,21 @@ def calls(td):
     pcb = parse_kicad_pcb(src)
     nets = ['SIG_A', 'HV_1', 'GND', 'HV_2']
     wide = {'HV_1': 0.4, 'HV_2': 0.6, 'GND': 0.6}
-    check(AC._calls(pcb, src, nets, 0.15, {'GND'}, wide) == [['HV_2'], ['HV_1'], ['SIG_A', 'GND']],
+    check(AC._calls(pcb, src, nets, 0.15, {'GND'}, wide) == [['HV_2'], ['HV_1'], ['GND', 'SIG_A']],
           'widest class first, the poured net with the rest', AC._calls(pcb, src, nets, 0.15, {'GND'}, wide))
     got = AC._calls(pcb, src, nets, 0.15, {'GND'}, wide, levels={'SIG_A': 3, 'HV_1': 2, 'GND': 1})
     check(got == [['SIG_A'], ['HV_1'], ['GND'], ['HV_2']], 'a prioritised net before all, in a call of its requirement', got)
+    with open(src, encoding='utf-8') as fh:
+        text = fh.read()
+    count = text.count('  (net ') and max(pcb.nets)
+    turned = os.path.join(td, 'turned.kicad_pcb')
+    with open(turned, 'w', encoding='utf-8') as fh:
+        fh.write(re.sub(r'\(net (\d+)(?=[ )])', lambda m: f'(net {count + 1 - int(m[1])}' if int(m[1]) else m[0], text))
+    project(turned, ('HV_1', 'HV_2'))
+    asked = ('--dry-run', '--nets', '*', '--power-nets', '*_1', 'SIG_*', '--power-nets-widths', '0.5', '0.6')
+    said = [re.search(r'^AUTOROUTE_ANALYSIS: (.*)$', autoroute(b, os.path.join(td, 'x.kicad_pcb'), *asked).stdout, re.M)[1] for b in (src, turned)]
+    check(parse_kicad_pcb(turned).nets[count].name == pcb.nets[1].name and said[0].replace('b.kicad_pro', 'turned.kicad_pro') == said[1],
+          'a board that numbers its nets the other way has the same analysis', said)
     args = SimpleNamespace(nets=[], track_width=None, power_nets=[], power_nets_widths=[], keep_pours=False, keep_tracks=False, quick=0,
                            diff_pairs=None, net_impedance=[], match_groups=[])
     a = AC.settle(dict(clearance=0.15, board_rules=False, route_groups=[], globs={}, power_nets=[], power_widths={}), pcb, src, args)
