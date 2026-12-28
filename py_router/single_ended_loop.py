@@ -534,7 +534,10 @@ def route_single_ended_nets(
     _planned = getattr(config, '_planned_routes', None) or {}
     _parts = getattr(config, '_planned_parts', None) or {}
     if _planned or _parts:
-        single_ended_nets = sorted(single_ended_nets, key=lambda t: (t[1] not in _planned, t[1] not in _parts))
+        # (within one level of --net-priority)
+        _asked = getattr(config, 'net_priorities', None) or {}
+        single_ended_nets = sorted(single_ended_nets, key=lambda t: (
+            -_asked.get(t[1], 0), t[1] not in _planned, t[1] not in _parts))
         state.restore_protected_net_ids |= set(_planned) | set(_parts)
         import plan_together as _pt
         from protected_nets import protect_planned
@@ -542,6 +545,7 @@ def route_single_ended_nets(
             if _n in pcb_data.nets:
                 _pt.KEPT.add(pcb_data.nets[_n].name)
                 protect_planned(pcb_data, pcb_data.nets[_n].name)
+    state.main_loop_order = []          # the nets started, in order (net_ordering.priority_record)
     for net_name, net_id in single_ended_nets:
         if _stop_file and os.path.exists(_stop_file):
             print(f"\nCHECKPOINT STOP (KICAD_STOP_FILE): {_stop_file} exists; "
@@ -564,6 +568,7 @@ def route_single_ended_nets(
         _ripped = len(reroute_queue) if reroute_queue else 0
         ripped_str = f" ({_ripped} ripped)" if _ripped else ""
         print(f"\n[{route_index}/{total_routes}{failed_str}{ripped_str}] Routing {net_name} (id={net_id})")
+        state.main_loop_order.append(net_id)
 
         # Report progress
         if progress_callback is not None:

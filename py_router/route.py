@@ -8297,6 +8297,11 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
         summary['design_rules'] = _dr
     except Exception as _dre:                                   # noqa: BLE001
         summary['design_rules'] = {'error': str(_dre)}
+    if config.net_priorities:
+        from net_ordering import priority_record
+        summary['net_priority'] = priority_record(
+            {i: n.name for i, n in pcb_data.nets.items()}, config.net_priorities,
+            getattr(state, 'main_loop_order', []), getattr(state, 'phase3_order', []))
     # #831: WHICH copper the plane-fragility field was rasterized from, and
     # why. The one value a grader must not miss is `machine_dependent`: the
     # field fell back to the drawn zone outlines because the exact fill

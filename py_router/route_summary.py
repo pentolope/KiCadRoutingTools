@@ -345,6 +345,11 @@ def merge_summaries(summaries: List[Dict], aborted: bool = False,
     def _orank(v):
         return _ORACLE_RANK.get(str(v).split(' ')[0], 0)
 
+    # the order of the outermost run's own loops, which no lap after it changes
+    _order = next((s['net_priority'] for s in summaries if 'net_priority' in s), None)
+    if _order is not None:
+        merged['net_priority'] = _order
+
     _oracles = [s.get('oracle_check') for s in summaries
                 if s.get('oracle_check') is not None]
     if _oracles:
