@@ -379,7 +379,7 @@ def _plan_regions(config, layers, track, clearance, via, h, I0, J0, W, H, start=
 
 
 def _paint(pcb, nets, layers, track, clearance, h, I0, J0, W, H, pads_only=False, axis_steps=False, rg=None,
-           via_mover=False, art=False, openings=True, holes=None):
+           via_mover=False, art=False, openings=True, holes=None, pad_rules=None):
     """The copper of the nets `nets` on a grid (cell (i, j) of the window at ((I0 + i) h, (J0 + j) h)), each piece at
     the reach a track's centre keeps from it, per layer of `layers`: 0 free, a net's id (its own copper's reach
     alone), -1 two nets' reaches. A cell at EXACTLY the reach is free (the module's text: one reading): every reach
@@ -400,7 +400,7 @@ def _paint(pcb, nets, layers, track, clearance, h, I0, J0, W, H, pads_only=False
     A PAD'S MASK OPENING on an outer layer is kept off as its clearance is, the larger of the two (mask_openings);
     not with `openings` False: a question of what TOUCHES a pad, no distance between two nets. A HOLE keeps other nets'
     copper as far off as a hole_clearance rule of the board says (`holes`: config.hole_rules), where its ring and the
-    clearance stand nearer."""
+    clearance stand nearer. A PAD keeps what a rule for pads asks (`pad_rules`: _pad_rules)."""
     from kicad_parser import pad_drill_capsule
     from mask_openings import keep as mask_keep
     from routing_utils import GRID_TIE_EPS, axis_gap_cells
@@ -505,7 +505,8 @@ def _paint(pcb, nets, layers, track, clearance, h, I0, J0, W, H, pads_only=False
             own_, asks = max(clearance, getattr(p, 'local_clearance', 0.0) or 0.0), {}
             for L, li in index.items():
                 if _on(p.layers, L):
-                    asks[li] = max(asks.get(li, own_), mask_keep(p, L) if openings else 0.0)
+                    asks[li] = max(asks.get(li, own_), mask_keep(p, L) if openings else 0.0,
+                                   pad_rules(p, L, 'via' if via_mover else 'track') if pad_rules and openings else 0.0)
             for li in sorted(asks):
                 held = asks[li]
                 r = held + track / 2.0
@@ -555,6 +556,28 @@ def _paint(pcb, nets, layers, track, clearance, h, I0, J0, W, H, pads_only=False
                 if far is not None:
                     disc(li, v.x, v.y, (v.drill or 0.0) / 2 + far + track / 2.0, v.net_id, math.inf)
     return own
+
+
+def _pad_rules(pcb, config, nids):
+    """f(pad, layer, 'track' or 'via'): the most a `.kicad_dru` rule for pads (#1491: by kind of item, class or net) asks between the
+    pad and such copper of another of the nets `nids` -- the pads of a net not planned are the base map's --, or None on a board
+    without one. _kept_apart asks the rules between tracks and vias alone: a rule for pads parts no two routes."""
+    sc = getattr(config, 'scoped_clearance', None)
+    if sc is None:
+        return None
+    alike = {}
+    for nid in sorted(nids):
+        alike.setdefault(sc.sc._sig(nid), []).append(nid)
+    memo = {}
+
+    def asks(pad, layer, mover):
+        key = pad.net_id, getattr(pad, 'pad_type', None), layer, mover
+        if key not in memo:
+            others = (next((n for n in g if n != pad.net_id), None) for g in alike.values())
+            memo[key] = max((sc.pair(pad.net_id, n, (('pad', pad.pad_type or 'smd'),), (mover,), config.clearance,
+                                     config.layer_clearances, layer=layer) for n in others if n is not None), default=0.0)
+        return memo[key]
+    return asks
 
 
 def _base_blocked(base, layers_on, nL, I0, J0, W, H):
@@ -668,7 +691,7 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
     from routing_config import REFERENCE_GRID_STEP
     from check_drc import copper_keepout_gate, point_to_pad_distance
     t0 = time.time()
-    paint = functools.partial(_paint, holes=getattr(config, 'hole_rules', None))
+    paint = functools.partial(_paint, holes=getattr(config, 'hole_rules', None), pad_rules=_pad_rules(pcb, config, net_ids))
     log = log or (lambda *_a: None)
     layers = list(config.layers)
     nL = len(layers)
