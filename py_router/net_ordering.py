@@ -184,6 +184,21 @@ def order_by_priority(net_ids: List[Tuple[str, int]],
     return out
 
 
+def priority_record(names: Dict[int, str], priorities: Dict[int, int],
+                    main_order: List[int], phase3_order: List[int]) -> Dict:
+    """The JSON summary's `net_priority`: the prioritised nets (`levels`), the
+    ones the single-ended loop started, in its order (`main_loop`), those whose
+    taps Phase 3 started (`phase3`), and `honoured`: neither started a net before
+    one of a higher priority (None when neither started any). This run's own two
+    loops: a rip-up's retry and a nested lap are not this order."""
+    levels = [[priorities.get(i, 0) for i in seq] for seq in (main_order, phase3_order)]
+    main, taps = ([names.get(i, str(i)) for i in seq if priorities.get(i, 0)]
+                  for seq in (main_order, phase3_order))
+    return {'levels': {names.get(i, str(i)): n for i, n in sorted(priorities.items()) if n},
+            'main_loop': main, 'phase3': taps,
+            'honoured': all(x == sorted(x, reverse=True) for x in levels) if any(levels) else None}
+
+
 def order_pin_joins_last(net_ids: List[Tuple[str, int]]) -> List[Tuple[str, int]]:
     """Move the 'unconnected-*' nets to the end, keeping both partitions' order (#1405).
 
