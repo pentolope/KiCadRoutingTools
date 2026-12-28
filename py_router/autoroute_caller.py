@@ -336,7 +336,7 @@ def account(ch, a, plan, summary, final, grade):
     """--json-out's document. `route_steps`: of each route.py step the shipped board came through, in order, its tag and
     the summary route.py wrote for it with its own --json-out; `shipped_pass`: the tag of the last of them that was a
     pass over the nets; `status`: 'route_pass', or 'no_route_pass' (the board is the input's or another step's), or
-    'no_board'."""
+    'no_board'. A: the analysis as the run printed it; what it came to route on is the summary's `grid`."""
     by_board, steps, at = {s['log'][:-len('.log')]: s for s in ch.steps if s.get('log')}, [], final
     while at:
         step = by_board.get(os.path.basename(at)[:-len('.kicad_pcb')])

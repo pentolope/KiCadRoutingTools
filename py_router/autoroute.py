@@ -4174,6 +4174,7 @@ def main():
         print(f"AUTOROUTE: refused: {e}", flush=True)
         return 2
     print("AUTOROUTE_ANALYSIS: " + json.dumps(a, sort_keys=True), flush=True)
+    stated = json.loads(json.dumps(a))  # (the chain changes A on its way: the grid the escapes leave it)
     plan = plan_steps(a, finish=args.finish, effort_factor=args.effort_factor,
                       keep_placement=args.keep_placement)
     emit('AUTOROUTE_PLAN', plan)
@@ -4270,7 +4271,7 @@ def main():
     def said():
         if json_out:
             with open(json_out, 'w', encoding='utf-8') as fh:
-                json.dump(caller.account(ch, a, plan, summary, final, grade), fh, indent=1)
+                json.dump(caller.account(ch, stated, plan, {**summary, 'grid': a['grid']}, final, grade), fh, indent=1)
         print("AUTOROUTE_SUMMARY: " + json.dumps(summary), flush=True)
     if not final:
         print("AUTOROUTE: no route pass produced a board", flush=True)

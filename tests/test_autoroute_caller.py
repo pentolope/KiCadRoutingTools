@@ -133,6 +133,10 @@ def run(td):
     check(doc['analysis']['class_widths'] == {'HV_1': 0.2, 'HV_2': 0.2}, 'the analysis names the widths of the classes', doc['analysis']['class_widths'])
 
     print('3. its account')
+    r = autoroute(src, out, '--dry-run', '--nets', 'SIG_*', 'HV_*', 'PWR', '--keep-pours', '--track-width', '0.25', '--power-nets', 'PWR',
+                  '--power-nets-widths', '0.6')
+    said = json.loads(re.search(r'^AUTOROUTE_ANALYSIS: (.*)$', r.stdout, re.M).group(1))
+    check(doc['analysis'] == said, 'the analysis is the one a dry run states', {k for k in said if doc['analysis'].get(k) != said[k]})
     check((doc['status'], doc['shipped_pass']) == ('route_pass', 'route_g2'), 'the pass that shipped', (doc['status'], doc['shipped_pass']))
     tags = [s['tag'] for s in doc['route_steps']]
     check(tags[:2] == ['route', 'route_g2'] and all(s['summary'] for s in doc['route_steps']), 'every route.py step with its summary', tags)
