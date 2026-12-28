@@ -137,6 +137,8 @@ REGISTRY = {
     'single_ended_routing.py:_release_unblock_via_rings': ('exempt', 'same-net hole-to-hole ring'),
     'single_ended_routing.py:route_multipoint_taps': ('exempt', 'same-net hole-to-hole ring'),
     'single_ended_routing.py:_route_multipoint_taps_impl._register_inprogress_via': ('exempt', 'same-net ring'),
+    'single_ended_routing.py:_route_connection_at_margin': (
+        'exempt', "bars an own locked via's cell on the layers its copper joins, then lifts it"),
     'obstacle_map.py:add_connector_region_via_blocking': ('exempt', "a pair's own breakout corridor"),
     'diff_pair_routing.py:_route_hybrid_leg': ('exempt', "the pair's own partner (the pair gap)"),
     'net_keepouts.py:_EdgeBandSink._cells': ('exempt', 'edge band'),

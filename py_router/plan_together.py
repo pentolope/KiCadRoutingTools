@@ -3196,7 +3196,8 @@ def plannable_ids(pcb_data, config, nids, net_clearances):
     above the run's track, a power net's where the run may neck none -- is the router's, as is a net with a rule of its own
     the plan's search does not hold: a layer the board's rules close to its tracks (the router forbids the layer in the
     net's own layer costs), a keep-away rule that prices ground near another net's copper for it (on the router's own cost
-    map), a distance from some of the others alone (_kept_apart), a via above the run's. A run that follows a line drawn
+    map), a distance from some of the others alone (_kept_apart), a via above the run's, a locked via its copper
+    reaches on one layer only, which the search lands on (connectivity.unjoined_locked_vias). A run that follows a line drawn
     for its nets (--guide-corridor) plans none. plan_run plans these and no other
     net; a re-plan (net_rescue.plan_gives_way) takes up these and no other. The width of a supply or of a wider net class is
     no bar: its route is found at the run's track and drawn as wide as it fits (draw_wide)."""
@@ -3214,6 +3215,9 @@ def plannable_ids(pcb_data, config, nids, net_clearances):
            and len(pcb_data.nets[nid].pads) >= 2 and not ruled_via(nid)]
     apart = _kept_apart(pcb_data, config, ids)
     ids = [nid for nid in ids if nid not in apart]
+    from connectivity import has_locked_via, unjoined_locked_vias
+    ids = [nid for nid in ids if not (has_locked_via(pcb_data, nid)
+                                      and unjoined_locked_vias(pcb_data, nid, config.routable_layers()))]
     if getattr(pcb_data, '_net_keepouts', None):
         from net_keepouts import banned_layers
         ids = [nid for nid in ids if not banned_layers(pcb_data, (nid,))]

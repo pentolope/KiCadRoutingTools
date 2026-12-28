@@ -3797,9 +3797,14 @@ def _route_net_with_obstacles_impl(pcb_data: PCBData, net_id: int, config: GridR
     config = _per_net_via_config(config, pcb_data, net_id)
     # Find endpoints (segments or pads)
     if sources_override is not None and targets_override is not None:
-        sources, targets, error = list(sources_override), list(targets_override), None
+        from connectivity import _land_at_unjoined_vias
+        sources, targets = _land_at_unjoined_vias(
+            pcb_data, net_id, config, list(sources_override),
+            list(targets_override))
+        error = None
     else:
-        sources, targets, error = get_net_endpoints(pcb_data, net_id, config)
+        sources, targets, error = get_net_endpoints(pcb_data, net_id, config,
+                                                    land_at_locked_vias=True)
     if error:
         print(f"  {error}")
         return None
@@ -5586,7 +5591,48 @@ def _route_main_connection(router, obstacles, config, sources, targets, track_ma
     return (retry[0], result[1] + retry[1]) + retry[2:] + (True, None)
 
 
+def _unjoined_via_blocks(pcb_data, net_id, config, cells):
+    """(N, 3) [gx, gy, layer] cells to block for one search: for each locked
+    via the net reaches on one layer only (connectivity.unjoined_locked_vias)
+    that `cells` holds on a free layer, the via's cell on every other layer.
+    The via is a free layer change, so without them a route from the via
+    leaves it on the layer its copper already joins and it still dangles."""
+    from connectivity import has_locked_via, unjoined_locked_vias
+    rows = []
+    if pcb_data is not None and has_locked_via(pcb_data, net_id):
+        ends = {(c[0], c[1], c[2]) for c in cells}
+        coord = GridCoord(config.grid_step)
+        index = {name: i for i, name in enumerate(config.layers)}
+        for v, free in unjoined_locked_vias(pcb_data, net_id,
+                                            config.routable_layers()):
+            gx, gy = coord.to_grid(v.x, v.y)
+            keep = {index[layer] for layer in free if layer in index}
+            if any((gx, gy, li) in ends for li in keep):
+                rows.extend((gx, gy, li) for li in range(len(config.layers))
+                            if li not in keep)
+    return np.asarray(rows, dtype=np.int32).reshape(-1, 3)
+
+
 def _route_connection_at_margin(router, obstacles, config, sources, targets, track_margin,
+                                pcb_data, net_id, *args, **kwargs):
+    """_route_connection_at_margin_impl with the cells of _unjoined_via_blocks
+    blocked for the search."""
+    blocks = _unjoined_via_blocks(pcb_data, net_id, config,
+                                  list(sources or ()) + list(targets or ()))
+    if not len(blocks):
+        return _route_connection_at_margin_impl(
+            router, obstacles, config, sources, targets, track_margin,
+            pcb_data, net_id, *args, **kwargs)
+    obstacles.add_blocked_cells_batch(blocks)
+    try:
+        return _route_connection_at_margin_impl(
+            router, obstacles, config, sources, targets, track_margin,
+            pcb_data, net_id, *args, **kwargs)
+    finally:
+        obstacles.remove_blocked_cells_batch(blocks)
+
+
+def _route_connection_at_margin_impl(router, obstacles, config, sources, targets, track_margin,
                                 pcb_data, net_id, print_prefix="",
                                 direction_labels=("forward", "backward"),
                                 waypoints=None):
@@ -6649,6 +6695,48 @@ def _branch_config(config, net_id):
     return replace(config, power_net_widths=widths)
 
 
+def _unjoined_via_cells(pcb_data, net_id, config, coord, layer_names,
+                        vias_by_comp, obstacles):
+    """{component id: {cell: owner point}} for each island whose copper
+    reaches a locked via on one layer only (connectivity.unjoined_locked_vias):
+    the via's cells on the routable layers nothing reaches yet. They replace
+    the island's launch and landing cells and its terminal's, so the edge that
+    joins the island joins it through the via."""
+    from connectivity import has_locked_via, unjoined_locked_vias
+    if not has_locked_via(pcb_data, net_id):
+        return {}
+    free = {id(v): layers for v, layers in unjoined_locked_vias(
+        pcb_data, net_id, config.routable_layers())}
+    if not free:
+        return {}
+    index = {name: i for i, name in enumerate(layer_names)}
+    out = {}
+    for cid in sorted(vias_by_comp):
+        rows = []
+        for v in vias_by_comp[cid]:
+            gx, gy = coord.to_grid(v.x, v.y)
+            rows.extend((gx, gy, index[layer], v.x, v.y)
+                        for layer in free.get(id(v), ()) if layer in index)
+        if rows:
+            out[cid] = {(r[0], r[1], r[2]): (r[3], r[4]) for r in
+                        _clear_launch_rows(rows, obstacles, coord, pcb_data,
+                                           net_id)}
+    return out
+
+
+def _off_held_vias(cells, held, num_layers):
+    """`cells` without any cell on a held via (_unjoined_via_cells) on a layer
+    other than its free ones: a search that starts or ends there changes
+    layers through the via's own barrel and joins it on the layer its copper
+    already reaches, and a source cell lifts the block that bars it."""
+    if not held:
+        return cells
+    keep = {c for m in held.values() for c in m}
+    sites = {(c[0], c[1]) for c in keep}
+    bar = {(x, y, li) for x, y in sites for li in range(num_layers)} - keep
+    return [c for c in cells if (c[0], c[1], c[2]) not in bar]
+
+
 def _select_multipoint_main_edge(pcb_data, pad_info, pad_components,
                                  mst_edges):
     """Pick which MST edge Phase 1 routes NOW; the rest defer to Phase 3.
@@ -6980,6 +7068,12 @@ def _route_multipoint_main_impl(
     if _pl_added:
         print(f"  POUR-LAUNCH v3: +{_pl_added} region-laddered target(s) "
               f"across {len(_pl_cells)} component(s) (phase 1)")
+    _held_cells = _unjoined_via_cells(pcb_data, net_id, config, coord,
+                                      layer_names, _vias_by_comp, obstacles)
+    _island_cells.update(_held_cells)
+    if _held_cells:
+        print(f"  {len(_held_cells)} island(s) end at a locked via their copper "
+              f"reaches on one layer: joined only at the via")
 
     # Sort MST edges by length (longest first), then let the dense-first
     # override pick which edge Phase 1 actually routes now
@@ -7133,15 +7227,23 @@ def _route_multipoint_main_impl(
         _isl = _island_cells.get(pad_components.get(idx_b, idx_b))
         if _isl:
             targets = list({*targets, *_isl})
+        _held_a = _held_cells.get(pad_components.get(idx_a, idx_a))
+        if _held_a:
+            sources = sorted(_held_a)
+        _held_b = _held_cells.get(pad_components.get(idx_b, idx_b))
+        if _held_b:
+            targets = sorted(_held_b)
 
         # #479: a pad centre hard-blocked on every candidate layer (foreign
         # stabilizer-NPTH keep-out over the pad) cannot take the first step;
         # seed the pad's free on-copper cells as extra terminals.
         _pre = set(sources) | set(targets)
-        sources = _augment_all_blocked_pad_side(sources, pad_a_obj, config,
-                                                obstacles, pcb_data, net_id)
-        targets = _augment_all_blocked_pad_side(targets, pad_b_obj, config,
-                                                obstacles, pcb_data, net_id)
+        sources = _augment_all_blocked_pad_side(
+            sources, None if _held_a else pad_a_obj, config, obstacles,
+            pcb_data, net_id)
+        targets = _augment_all_blocked_pad_side(
+            targets, None if _held_b else pad_b_obj, config, obstacles,
+            pcb_data, net_id)
         # the seeded cells weld to their own grid point (below, #1777)
         _seeded = (set(sources) | set(targets)) - _pre
 
@@ -7150,6 +7252,8 @@ def _route_multipoint_main_impl(
         # the endpoints it was made for; left on the map it is a hole a later
         # attempt can route THROUGH, as interior copper the terminal neck and
         # short check never examine (_SCOPE_OVERRIDES_NOTE).
+        sources = _off_held_vias(sources, _held_cells, len(layer_names))
+        targets = _off_held_vias(targets, _held_cells, len(layer_names))
         obstacles.clear_source_target_cells()
         for gx, gy, layer in sources + targets:
             obstacles.add_source_target_cell(gx, gy, layer)
@@ -7949,6 +8053,9 @@ def _route_multipoint_taps_impl(
     if _pl_added:
         print(f"  POUR-LAUNCH v3: +{_pl_added} region-laddered target(s) "
               f"across {len(_pl_cells)} component(s) (phase 3)")
+    _p3_held = _unjoined_via_cells(pcb_data, net_id, config, coord,
+                                   layer_names, _p3_vias_by_comp, obstacles)
+    _p3_island_cells.update(_p3_held)
     _p3_use_islands = bool(_p3_island_cells)
     if _p3_use_islands and main_result.get('phase1_exhausted'):
         _n_cells = sum(len(_m) for _c, _m in _p3_island_cells.items())
@@ -8102,7 +8209,9 @@ def _route_multipoint_taps_impl(
 
         # Add source pad position as a valid source (on all layers for
         # through-hole pads and pads with a same-net via at their center)
-        if _pad_all_layer_reach(pcb_data, src_pad_obj):
+        if _p3_comps.get(src_idx, src_idx) in _p3_held:
+            pass
+        elif _pad_all_layer_reach(pcb_data, src_pad_obj):
             # Reaches any copper layer
             for layer_idx in range(len(layer_names)):
                 key = (src_gx, src_gy, layer_idx)
@@ -8175,8 +8284,12 @@ def _route_multipoint_taps_impl(
                     if _cell not in _tset:
                         targets.append(_cell)
                         _tset.add(_cell)
+            if _p3_comps.get(tgt_idx, tgt_idx) in _p3_held:
+                targets = sorted(_tgt_isl)
 
         # Mark source/target cells -- THIS edge's only (_SCOPE_OVERRIDES_NOTE).
+        sources = _off_held_vias(sources, _p3_held, len(layer_names))
+        targets = _off_held_vias(targets, _p3_held, len(layer_names))
         obstacles.clear_source_target_cells()
         for gx, gy, layer in sources + targets:
             obstacles.add_source_target_cell(gx, gy, layer)
