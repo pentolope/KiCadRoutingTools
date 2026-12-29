@@ -353,6 +353,20 @@ def pads_of_others(board, open_nets):
     return {n: its for n, its in out.items() if its}
 
 
+def fanned_within(ch, a, before):
+    """The chain's board without what the fan-outs laid since BEFORE for a net outside the scope, or for one a rule keeps off a layer or
+    a via: a lattice lays every lane of its part together and reads no --nets (qfn_fanout.lattice_method)"""
+    from autoroute import take_up_laid
+    from kicad_parser import parse_kicad_pcb
+    if ch.cur == before or not os.path.isfile(ch.cur) or not (a.get('nets') or a.get('restricted_nets')):
+        return ch.cur
+    names = {n.name for n in parse_kicad_pcb(ch.cur).nets.values() if n.name}
+    off = ({*a['restricted_nets']} if a.get('restricted_nets') else set()) | (names - {*a['nets']} if a.get('nets') else set())
+    return take_up_laid(ch, before, ch.cur, sorted(off), 'fanned_within', 'fanout', said=lambda nets, tracks, vias: (
+        f"{', '.join(nets[:6])}{', ..' if len(nets) > 6 else ''}: not for a fan-out to lay, by the nets asked for or a rule; taken up "
+        f'({tracks} track(s), {vias} via(s))'))
+
+
 def call_args(a, patterns):
     """What route.py is told besides for the call of these PATTERNS: the impedance its nets are routed at"""
     targets = {a['globs'].get(n): t['ohms'] for n, t in (a.get('net_impedance') or {}).items() if not t['differential']}

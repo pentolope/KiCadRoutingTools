@@ -3388,6 +3388,7 @@ def run_plan(board, output, a, work, finish=False, effort_factor=2.0, keep_place
     excl = list(dict.fromkeys(excl + banned))
     fanned = False
     fans = []
+    unfanned = ch.cur
     rungs = size_rungs(a)
     # (a differential pair's pins on a part the bus step served: the pair
     # step's, which leaves them side by side -- the four-sided fanout splays
@@ -3509,6 +3510,7 @@ def run_plan(board, output, a, work, finish=False, effort_factor=2.0, keep_place
     # that net shipped open. So the step moves the parts near the arrays the
     # chain fanned out (--near), and none where the bus step served them all.
     near = [r for r, tool, _p in a['parts'] if tool == 'bga' and r not in served] if served else None
+    ch.cur = caller.fanned_within(ch, a, unfanned)
     if fanned and keep_placement:
         ch.skip('decap', '--keep-placement: no step moves a part')
     elif fanned and near == []:

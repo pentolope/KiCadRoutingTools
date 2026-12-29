@@ -216,6 +216,32 @@ def bans(td):
     check(fans and all({'!P[3/]', '!P[5/]'} <= set(args) for args in fans), 'no rung of the fan-out is given them', fans[:1])
 
 
+def lattice(td):
+    print('4b. what a lattice laid besides')
+    from test_autoroute import GroupChain
+    b = RoutingBoard(30, 30)
+    names = ('IN', 'OUTSIDE', 'BANNED')
+    for i, n in enumerate(names):
+        b.pad(f'U{i}', 5, 5 + 5 * i, n)
+        b.pad(f'R{i}', 25, 5 + 5 * i, n)
+    b.seg(5, 10, 7, 10, 'OUTSIDE')
+    before = write_board(b.text(), os.path.join(td, 'lat_in.kicad_pcb'))
+    for i, n in enumerate(names):
+        b.seg(5, 5 + 5 * i, 5, 6.5 + 5 * i, n)
+        b.via(5, 6.5 + 5 * i, n)
+    after = write_board(b.text(), os.path.join(td, 'lat_out.kicad_pcb'))
+
+    def left(a):
+        ch = GroupChain([], {})
+        ch.cur, ch.work, ch.n = after, td, 0
+        pcb = parse_kicad_pcb(AC.fanned_within(ch, a, before))
+        return sorted(pcb.nets[x.net_id].name for x in [*pcb.segments, *pcb.vias])
+    check(left({'nets': ['IN', 'BANNED'], 'restricted_nets': {'BANNED': {}}}) == ['IN', 'IN', 'OUTSIDE'],
+          "taken up but for the scope's, the banned net's too; the board's own track stays")
+    check(left({'restricted_nets': {'BANNED': {}}}) == ['IN', 'IN', 'OUTSIDE', 'OUTSIDE', 'OUTSIDE'], 'without a scope the banned net alone')
+    check(len(left({})) == 7, 'and nothing where neither is asked')
+
+
 def quick(td):
     print('5. --quick')
     src, out = board(td), os.path.join(td, 'quick.kicad_pcb')
@@ -251,7 +277,7 @@ def refused(td):
 
 
 def main():
-    for part in (calls, run, bans, quick, drawn, refused):
+    for part in (calls, run, bans, lattice, quick, drawn, refused):
         with tempfile.TemporaryDirectory() as td:
             part(td)
     print(f'FAILED: {len(FAILS)}' if FAILS else 'ALL PASS')
