@@ -28,7 +28,8 @@ board and come with it:
   (fanout_rules says so of what they laid); the route steps, which do, route it from its pads;
 - with --board-rules a net class wider than the run's clearance is routed in a call of its own, as a pairwise rule's
   groups are (list_nets.route_group_steps) and for the same reason: a call prices every obstacle at the widest clearance
-  a net it routes has.
+  a net it routes has. But the first pass is one call for all of them, and these calls follow where a net is open after it
+  (calls_in_order).
 """
 from __future__ import annotations
 
@@ -302,6 +303,8 @@ def settle(a, pcb, board, args, finish=False):
         ahead = next((k for k, call in enumerate(calls) if levels.get(call[0], 0) <= 0), len(calls))
         if ahead:
             a['priority_calls'] = ahead
+        if len(calls) > 1:
+            a['one_call'] = True
     return a
 
 
@@ -313,12 +316,22 @@ def fanout_nets(a):
 
 
 def calls_in_order(a, groups, open_nets, reach=None):
-    """The calls GROUPS of a pass in the order it makes them. With nets OPEN on the best board, those come first, each in a call of its
+    """The calls GROUPS of a pass in the order it makes them. A first pass, with no board graded yet (OPEN_NETS None), is one call for
+    all but the nets of an impedance target: at the widest clearance any of its nets needs, too much for most, but with every net in one
+    plan, where of calls apart the later finds its ways closed by the earlier. A board of 97 nets under seven requirements was
+    whole after one such call, and after five passes of seven calls each six nets were open. With nets OPEN on the best board, those come first, each in a call of its
     group's nets that are open, the call with the shortest net first (REACH {net: mm between its pads farthest apart}: a short
     one has few ways), and then the rest of every group; all behind the calls of the prioritised nets. What an earlier call
     laid no later one moves, so a pass that goes on from a board with the ground round an open net's pads cleared gave that ground
     back to the net that had it, where that one's group came first"""
     from autoroute import _glob
+    if open_nets is None:
+        if not a.get('one_call'):
+            return groups
+        by = {}
+        for g in groups:
+            by.setdefault(tuple(call_args(a, g)), []).extend(g)
+        return list(by.values())
     lost, ahead = {_glob(n) for n in open_nets}, a.get('priority_calls') or 0
     far = {_glob(n): mm for n, mm in (reach or {}).items()}
     first, rest = [], []

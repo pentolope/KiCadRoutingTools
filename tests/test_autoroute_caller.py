@@ -110,6 +110,11 @@ def calls(td):
     its = [['HV'], ['MID', 'LOW'], ['SIG', 'OUT']]
     its = [[AP._glob(n) for n in g] for g in its]
     check(AC.calls_in_order({}, its, []) == its, 'with no net open the calls keep their order')
+    check(AC.calls_in_order({}, its, None) == its and AC.calls_in_order({'one_call': True}, its, None) == [[n for g in its for n in g]],
+          'the first pass is one call where the groups are this module\'s')
+    z = {'one_call': True, 'globs': {'LOW': AP._glob('LOW'), 'MID': AP._glob('MID')}, 'net_impedance': {
+        n: {'ohms': 50.0, 'differential': False} for n in ('LOW', 'MID')}}
+    check(AC.calls_in_order(z, its, None) == [its[0] + its[2], its[1]], "but for an impedance target's nets, which need a flag of their own")
     out, sig = [AP._glob('OUT')], [AP._glob('SIG')]
     check(AC.calls_in_order({}, its, ['OUT']) == [out, its[0], its[1], sig], 'an open net comes first, alone, its group in its place')
     check(AC.calls_in_order({}, its, ['OUT', 'LOW']) == [[AP._glob('LOW')], out, its[0], [AP._glob('MID')], sig],
@@ -166,12 +171,12 @@ def run(td):
                   '--power-nets-widths', '0.6')
     said = json.loads(re.search(r'^AUTOROUTE_ANALYSIS: (.*)$', r.stdout, re.M).group(1))
     check(doc['analysis'] == said, 'the analysis is the one a dry run states', {k for k in said if doc['analysis'].get(k) != said[k]})
-    check((doc['status'], doc['shipped_pass']) == ('route_pass', 'route_g2'), 'the pass that shipped', (doc['status'], doc['shipped_pass']))
+    check((doc['status'], doc['shipped_pass']) == ('route_pass', 'route'), 'the pass that shipped', (doc['status'], doc['shipped_pass']))
     tags = [s['tag'] for s in doc['route_steps']]
-    check(tags[:2] == ['route', 'route_g2'] and all(s['summary'] for s in doc['route_steps']), 'every route.py step with its summary', tags)
-    check([s['pass'] for s in doc['route_steps'][:2]] == ['route'] * 2 and all(s['pass'] is None for s in doc['route_steps'] if s['tag'] == 'rails'),
+    check(tags == ['route', 'rails'] and all(s['summary'] for s in doc['route_steps']), 'every route.py step with its summary', tags)
+    check([s['pass'] for s in doc['route_steps'][:1]] == ['route'] and all(s['pass'] is None for s in doc['route_steps'] if s['tag'] == 'rails'),
           'and the pass each is a call of', [(s['tag'], s['pass']) for s in doc['route_steps']])
-    routed = [n for s in doc['route_steps'][:2] for n in s['summary']['routed_single']]
+    routed = [n for s in doc['route_steps'][:1] for n in s['summary']['routed_single']]
     check(sorted(routed) == ['HV_1', 'HV_2', 'PWR', 'SIG_A', 'SIG_B'], 'which name what each routed', routed)
     work = json.load(open(os.path.join(out + '.autoroute', 'plan.json'), encoding='utf-8'))
     check(work['steps'] == doc['steps'] and doc['summary']['final_tag'] == doc['shipped_step'], 'the chain as plan.json has it')
