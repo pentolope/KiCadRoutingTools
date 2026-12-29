@@ -514,9 +514,9 @@ def restricted_nets(pcb_data, board_path: Optional[str] = None) -> Dict[str, dic
     path = board_path or getattr(pcb_data, 'source_path', '') or ''
     if not path or not os.path.isfile(os.path.splitext(path)[0] + '.kicad_dru'):
         return {}
-    import io
+    import rules_said
     from design_rules import DesignRules
-    with contextlib.redirect_stdout(io.StringIO()):
+    with rules_said.quietly():
         dr = DesignRules.from_project(pcb_data, path)
     if not any('disallow' in r.constraints or 'via_count' in r.constraints
                for r in dr.rules):
