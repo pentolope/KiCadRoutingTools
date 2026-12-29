@@ -109,25 +109,26 @@ def calls(td):
           'a board that numbers its nets the other way has the same analysis', said)
     its = [['HV'], ['MID', 'LOW'], ['SIG', 'OUT']]
     its = [[AP._glob(n) for n in g] for g in its]
-    check(AC.calls_in_order({}, its, []) == its, 'with no net open the calls keep their order')
-    check(AC.calls_in_order({}, its, None) == its and AC.calls_in_order({'one_call': True}, its, None) == [[n for g in its for n in g]],
+    own = {'one_call': True}
+    check(AC.calls_in_order(own, its, []) == its, 'with no net open the calls keep their order')
+    check(AC.calls_in_order(own, its[:1], ['HV']) == its[:1] and AC.calls_in_order(own, [its[2]], ['OUT']) == [its[2]], 'one group is one call, whatever is open')
+    check(AC.calls_in_order({}, its, ['OUT']) == its, 'groups that are not of this module stay as they are')
+    check(AC.calls_in_order(own, its, ['OUT'], joint=True) == [[n for g in its for n in g]], 'the pass that lays all together again is one call too')
+    check(AC.calls_in_order({}, its, None) == its and AC.calls_in_order(own, its, None) == [[n for g in its for n in g]],
           'the first pass is one call where the groups are this module\'s')
     z = {'one_call': True, 'globs': {'LOW': AP._glob('LOW'), 'MID': AP._glob('MID')}, 'net_impedance': {
         n: {'ohms': 50.0, 'differential': False} for n in ('LOW', 'MID')}}
     check(AC.calls_in_order(z, its, None) == [its[0] + its[2], its[1]], "but for an impedance target's nets, which need a flag of their own")
     out, sig = [AP._glob('OUT')], [AP._glob('SIG')]
-    check(AC.calls_in_order({}, its, ['OUT']) == [out, its[0], its[1], sig], 'an open net comes first, alone, its group in its place')
-    check(AC.calls_in_order({}, its, ['OUT', 'LOW']) == [[AP._glob('LOW')], out, its[0], [AP._glob('MID')], sig],
+    check(AC.calls_in_order(own, its, ['OUT']) == [out, its[0], its[1], sig], 'an open net comes first, alone, its group in its place')
+    check(AC.calls_in_order(own, its, ['OUT', 'LOW']) == [[AP._glob('LOW')], out, its[0], [AP._glob('MID')], sig],
           'open nets of two groups in two calls: each group has its own clearances')
-    check(AC.calls_in_order({}, its, ['OUT', 'LOW'], {'OUT': 3.0, 'LOW': 20.0})[:2] == [out, [AP._glob('LOW')]], 'the one with the shorter way first')
+    check(AC.calls_in_order(own, its, ['OUT', 'LOW'], {'OUT': 3.0, 'LOW': 20.0})[:2] == [out, [AP._glob('LOW')]], 'the one with the shorter way first')
     check(AC.reach_of(src, ['HV_1']) == {'HV_1': 32.0}, 'as far as its pads are apart', AC.reach_of(src, ['HV_1']))
     check(AC.pads_of_others(src, ['HV_1', 'HV_2']) == {'HV_1': AC._pads(src, ['HV_2'])['HV_2'], 'HV_2': AC._pads(src, ['HV_1'])['HV_1']}
           and len(AC._pads(src, ['HV_2'])['HV_2']) == 2 and AC.pads_of_others(src, ['HV_1']) == {},
           'what an open net has laid round the pads of another open one is looked at too')
-    check(AC.calls_in_order({'priority_calls': 1}, its, ['OUT', 'HV']) == [its[0], out, its[1], sig], "but behind the prioritised nets'")
-    rest = ['*', '!' + AP._glob('HV')]
-    check(AC.calls_in_order({}, [its[0], rest], ['OUT']) == [rest, its[0]] and AC.calls_in_order({}, [rest, its[0]], ['HV']) == [its[0], rest],
-          'a call of all nets but some is read by what it leaves out')
+    check(AC.calls_in_order({'one_call': True, 'priority_calls': 1}, its, ['OUT', 'HV']) == [its[0], out, its[1], sig], "but behind the prioritised nets'")
     args = SimpleNamespace(nets=[], track_width=None, power_nets=[], power_nets_widths=[], keep_pours=False, keep_tracks=False, quick=0,
                            diff_pairs=None, net_impedance=[], match_groups=[])
     a = AC.settle(dict(clearance=0.15, board_rules=False, route_groups=[], globs={}, power_nets=[], power_widths={}), pcb, src, args)

@@ -315,33 +315,30 @@ def fanout_nets(a):
         [f'!{_glob(n)}' for n in a.get('restricted_nets') or ()]
 
 
-def calls_in_order(a, groups, open_nets, reach=None):
-    """The calls GROUPS of a pass in the order it makes them. A first pass, with no board graded yet (OPEN_NETS None), is one call for
+def calls_in_order(a, groups, open_nets, reach=None, joint=False):
+    """The calls GROUPS of a pass in the order it makes them; as they are but where they are this module's (settle's `one_call`).
+
+    A first pass, with no board graded yet (OPEN_NETS None), and one that lays all it took up again together (JOINT), is one call for
     all but the nets of an impedance target: at the widest clearance any of its nets needs, too much for most, but with every net in one
     plan, where of calls apart the later finds its ways closed by the earlier. A board of 97 nets under seven requirements was
-    whole after one such call, and after five passes of seven calls each six nets were open. With nets OPEN on the best board, those come first, each in a call of its
-    group's nets that are open, the call with the shortest net first (REACH {net: mm between its pads farthest apart}: a short
-    one has few ways), and then the rest of every group; all behind the calls of the prioritised nets. What an earlier call
-    laid no later one moves, so a pass that goes on from a board with the ground round an open net's pads cleared gave that ground
-    back to the net that had it, where that one's group came first"""
+    whole after one such call, and after five passes of seven calls each six nets were open.
+
+    Another pass has each group at its own clearances: first the nets still OPEN, each group's in a call of their own, the call with the
+    shortest net first (REACH {net: mm between its pads farthest apart}: a short one has few ways), then the rest of every group; all
+    behind the calls of the prioritised nets. What an earlier call laid no later one moves."""
     from autoroute import _glob
-    if open_nets is None:
-        if not a.get('one_call'):
-            return groups
+    if len(groups) < 2 or not a.get('one_call'):
+        return groups
+    if open_nets is None or joint:
         by = {}
         for g in groups:
             by.setdefault(tuple(call_args(a, g)), []).extend(g)
         return list(by.values())
     lost, ahead = {_glob(n) for n in open_nets}, a.get('priority_calls') or 0
     far = {_glob(n): mm for n, mm in (reach or {}).items()}
-    first, rest = [], []
-    for g in groups[ahead:]:
-        if '*' in g:                    # (all nets but some: not to be told apart by name, and whole among the first where one of its is open)
-            (first if any(f'!{n}' not in g for n in lost) else rest).append(g)
-            continue
-        first.append([n for n in g if n in lost])
-        rest.append([n for n in g if n not in lost])
-    first = sorted(filter(None, first), key=lambda g: min((far.get(n, math.inf) for n in g), default=math.inf))
+    first = [[n for n in g if n in lost] for g in groups[ahead:]]
+    rest = [[n for n in g if n not in lost] for g in groups[ahead:]]
+    first = sorted(filter(None, first), key=lambda g: min(far.get(n, math.inf) for n in g))
     return [*groups[:ahead], *first, *filter(None, rest)]
 
 

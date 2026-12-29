@@ -4078,7 +4078,8 @@ def route_passes(ch, a, L, costs, effort_factor=2.0, finish=False, rip=(), rerou
             return out
         start, out, its = ch.cur, None, None
         lost = best[0]['open_nets'] if best and best[0] else None
-        calls = caller.calls_in_order(a, groups, lost, caller.reach_of(ch.cur, lost) if lost and len(groups) > 1 else None)
+        calls = caller.calls_in_order(a, groups, lost, caller.reach_of(ch.cur, lost) if lost and len(groups) > 1 else None,
+                                      joint=tag == LAST_PASSES[0])
         for j, nets in enumerate(calls):
             last = j == len(calls) - 1
             o, summary, _ = ch.run('route', args[:2] + ['--nets', *nets] + args[4:] + caller.call_args(a, nets)
@@ -4220,7 +4221,7 @@ def route_passes(ch, a, L, costs, effort_factor=2.0, finish=False, rip=(), rerou
             track=r['track'], clearance=r['clearance'], via=r.get('via', a['via']), drill=r.get('drill', a['drill']), grid=a['grid'],
             **({'own_rules': True} if a.get('board_rules') else {})), tag == LAST_PASSES[-1], since, tag in LAST_PASSES)
         ground = {n: [tuple(q) for q in at] for n, at in ways['ground'].items()}
-        if groups and ways['way']:
+        if len(groups) > 1 and ways['way']:
             ground = {**caller.pads_of_others(board, g0['open_nets']), **ground}
         gives = bool(ways['without'] or ground)
         it = (board, r['track'], r['clearance'], r.get('via'), json.dumps([ways['without'], ground]))
