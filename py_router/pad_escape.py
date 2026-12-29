@@ -90,7 +90,8 @@ def stub_width(config, net_id, layer) -> Optional[float]:
     neck-down ladder of `_route_main_connection` would narrow the net: a
     power-wide net to the layer width, an impedance-wide net to the nominal
     width only when KICAD_IMPEDANCE_NECKDOWN allows (else at its own width),
-    any other net at its width. None when the stub would be narrower than the
+    any other net at its width; never under the track_width a custom rule sets
+    for the net on the layer. None when the stub would be narrower than the
     net and ``--escalation off`` forbids it (the pad-entry neck alone may
     narrow there, #1452)."""
     from fab_tiers import may_narrow
@@ -103,6 +104,7 @@ def stub_width(config, net_id, layer) -> Optional[float]:
         w = config.track_width
     else:
         w = net_w
+    w = max(w, (config.custom_track_min(net_id, layer)[0] if hasattr(config, 'custom_track_min') else None) or 0.0)
     if w < net_w - 1e-9 and not may_narrow():
         return None
     return w
