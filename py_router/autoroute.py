@@ -229,6 +229,7 @@ TOOLS = {
     'switch_patches': os.path.join(HERE, 'switch_patches.py'),
     'pour_last': os.path.join(HERE, 'pour_last.py'),
     'pull_straight': os.path.join(HERE, 'pull_straight.py'),
+    'final_geometry': os.path.join(HERE, 'final_geometry.py'),
     'match_lengths': os.path.join(HERE, 'match_lengths.py'),
 }
 
@@ -2679,6 +2680,9 @@ def plan_steps(a, finish=False, effort_factor=2.0, keep_placement=False):
         row('rails', 'route', 'draw the power tracks as wide as they fit on the board to ship',
             'the finishing step (route.py --rails-only): after every step that lays copper, '
             'so that no pass finds less room for it')
+    if a.get('clean_geometry'):
+        row('geometry', 'final_geometry', "end every track of the run on what it joins, with no piece under 0.1 mm and no corner but "
+            "of 45 or 90 degrees, and take out what leads nowhere", 'the caller asks for it (--clean-geometry); after every step that draws a track')
     if a.get('grounds'):
         row('ground', 'pour_last', f"pour {a['grounds'][0]} on every copper layer it is not poured on",
             'beneath the pours there, on the board to ship: a pour that stands while the board is routed is filled '
@@ -4651,7 +4655,7 @@ def main():
     for r in plan['steps']:
         # (the last steps come below, on the board to ship)
         if r['tag'] not in ch.started and not (r['tag'] in ('supplies', 'route_supplies', 'straight', 'lengths', 'switch_nodes', 'rails',
-                                                            'ground', 'kicad_links')
+                                                            'geometry', 'ground', 'kicad_links')
                                                and final):
             emit('AUTOROUTE_STEP', {'tag': r['tag'], 'tool': r['tool'], 'parent': None,
                                     'state': 'skipped', 't': round(time.time(), 3),
@@ -4666,6 +4670,8 @@ def main():
     if last and (a['power_nets'] or a['switch_nodes']):
         # (before the plan and the summary are written: they name the board that ships)
         final, grade = finish_with_patches(ch, a, final, grade)
+    if last and a.get('clean_geometry'):
+        final, grade = caller.clean_geometry(ch, a, final, grade)
     if last and a.get('grounds') and not a.get('no_last_pour'):
         final, grade = pour_ground(ch, a, final, grade)
     links = None

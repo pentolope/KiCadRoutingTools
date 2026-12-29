@@ -11,7 +11,8 @@
      chain's board has none;
   5. --quick reaches every route pass and leaves out the last steps;
   6. --keep-tracks: the finishing step draws the board's own track as wide as asked, and with it leaves it;
-  7. a pattern that selects nothing and a count of widths that is not the patterns' are refused before any step (exit 2).
+  7. --clean-geometry: a step of its own on the finished board, behind the power tracks; none without it;
+  8. a pattern that selects nothing and a count of widths that is not the patterns' are refused before any step (exit 2).
 
     python3 tests/test_autoroute_caller.py
 """
@@ -129,7 +130,7 @@ def calls(td):
           and len(AC._pads(src, ['HV_2'])['HV_2']) == 2 and AC.pads_of_others(src, ['HV_1']) == {},
           'what an open net has laid round the pads of another open one is looked at too')
     check(AC.calls_in_order({'one_call': True, 'priority_calls': 1}, its, ['OUT', 'HV']) == [its[0], out, its[1], sig], "but behind the prioritised nets'")
-    args = SimpleNamespace(nets=[], track_width=None, power_nets=[], power_nets_widths=[], keep_pours=False, keep_tracks=False, quick=0,
+    args = SimpleNamespace(nets=[], track_width=None, power_nets=[], power_nets_widths=[], keep_pours=False, keep_tracks=False, clean_geometry=False, quick=0,
                            diff_pairs=None, net_impedance=[], match_groups=[])
     a = AC.settle(dict(clearance=0.15, board_rules=False, route_groups=[], globs={}, power_nets=[], power_widths={}), pcb, src, args)
     check(a['route_groups'] == [] and not a.get('keep_pours') and 'nets' not in a, 'nothing asked, nothing changed', a)
@@ -272,8 +273,18 @@ def drawn(td):
         check(got == want, f"{' '.join(flags) or 'without it'}: {sorted(want)}", got)
 
 
+def cleaned(td):
+    print('7. --clean-geometry')
+    src = board(td)
+    for flags in ((), ('--clean-geometry',)):
+        doc = ran(src, os.path.join(td, f'g{len(flags)}.kicad_pcb'), '--nets', 'SIG_*', 'PWR', '--power-nets', 'PWR', '--power-nets-widths', '0.5', *flags)
+        tags = [s['tag'] for s in doc['steps']]
+        check(('geometry' in tags) == bool(flags) and (not flags or tags.index('geometry') > tags.index('rails')
+              and doc['steps'][tags.index('geometry')].get('kept')), f"{' '.join(flags) or 'without it'}", tags)
+
+
 def refused(td):
-    print('7. refusals')
+    print('8. refusals')
     src = board(td)
     for flags, why in ((('--nets', 'NONE*'), 'the patterns select no net'),
                        (('--power-nets', 'PWR', 'SIG_A', '--power-nets-widths', '0.5'), 'give one width per pattern')):
@@ -283,7 +294,7 @@ def refused(td):
 
 
 def main():
-    for part in (calls, run, bans, lattice, quick, drawn, refused):
+    for part in (calls, run, bans, lattice, quick, drawn, cleaned, refused):
         with tempfile.TemporaryDirectory() as td:
             part(td)
     print(f'FAILED: {len(FAILS)}' if FAILS else 'ALL PASS')

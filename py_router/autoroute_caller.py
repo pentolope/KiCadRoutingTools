@@ -76,6 +76,9 @@ def add_args(ap):
                         'or ps between their pads (repeatable)')
     g.add_argument('--keep-tracks', action='store_true',
                    help='the last steps draw no track wider that the board came with')
+    g.add_argument('--clean-geometry', action='store_true',
+                   help='a last step (final_geometry.py) that ends every track of the run on what it joins, with no piece under 0.1 mm '
+                        'but into a pad or via and no corner but of 45 or 90 degrees, and takes out dead vias and tails')
     g.add_argument('--quick', type=int, choices=(1, 2), default=0, metavar='LEVEL',
                    help='every route pass at route.py\'s --quick LEVEL and none of the last steps: a chain to judge a '
                         'placement by, not to ship')
@@ -258,6 +261,8 @@ def settle(a, pcb, board, args, finish=False):
         a['keep_pours'] = True
     if args.keep_tracks:
         a['keep_tracks'] = True
+    if args.clean_geometry:
+        a['clean_geometry'] = True
     if args.keep_pours or args.nets:
         a['no_last_pour'] = True
     if args.power_nets:
@@ -394,11 +399,28 @@ def pair_calls(a, pairs):
             for o in sorted(by, key=lambda o: o or 0.0)]
 
 
+def clean_geometry(ch, a, board, grade):
+    """THE TRACKS' GEOMETRY SETTLED (final_geometry.py) on BOARD, the board to ship. (the board to ship, its grade): BOARD as it was where
+    the step failed or its board grades worse"""
+    from autoroute import _finish_clearance, _given_args
+    ch.cur = board
+    out, said, _ = ch.run('final_geometry', ['{IN}', '{OUT}', *_given_args(ch), *_finish_clearance(a)], 'geometry', hold=True)
+    got = ch.grade(out, before=grade) if out else None
+    if not out:
+        ch.end_step()
+        return board, grade
+    done = '{} -> {} tracks, {} dead via(s) out; '.format(said['gone'], said['new'], said['vias']) if said else ''
+    kept = bool(got) and (not grade or got['open'] <= grade['open'] and got['drc'] <= grade['drc'])
+    ch.end_step(result=done + (f"{got['open']} open, {got['drc']} DRC" if got else 'a checker could not grade it')
+                + (': kept' if kept else ': not kept'), grade=got, kept=kept)
+    return (out, got) if kept else (board, grade)
+
+
 def rows_asked(a, rows):
     """The plan's ROWS without the last steps the caller has not asked for"""
     pours = {'supplies', 'route_supplies', 'switch_nodes', 'ground'}
     out = [r for r in rows if not (r['tag'] in pours and a.get('no_last_pour') or a.get('quick') and r['tag'] in {
-        *pours, 'straight', 'lengths', 'rails', 'kicad_links'})]
+        *pours, 'straight', 'lengths', 'rails', 'geometry', 'kicad_links'})]
     return out + ([{'tag': 'last', 'tool': 'none', 'what': 'no last step', 'optional': True,
                     'why': '--quick judges a placement; the board is not to ship'}] if a.get('quick') else [])
 
