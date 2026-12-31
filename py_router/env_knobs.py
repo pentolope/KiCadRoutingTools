@@ -604,6 +604,9 @@ _INSTALL_NAMES = frozenset({
     'KICAD_USER_TEMPLATE_DIR', 'KICAD_TEMPLATE_DIR', 'KICAD_STOCK_DATA_HOME',
     'KICAD_DOCUMENTS_HOME', 'KICAD_CONFIG_HOME', 'KICAD_DATA', 'KICAD_PATH',
     'KICAD_RUN_FROM_BUILD_DIR', 'KICAD_ALIAS_SUPPORT',
+    # (a folder the run itself makes for its steps and takes away, kicad_parser.shared_parses:
+    # nobody set it, and another run has another)
+    'KRT_PARSE_STORE',
 })
 
 

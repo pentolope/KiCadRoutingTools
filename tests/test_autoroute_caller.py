@@ -167,6 +167,8 @@ def run(td):
     r = autoroute(src, out, '--dry-run', '--nets', 'SIG_*', 'HV_*', 'PWR', '--keep-pours', '--track-width', '0.25', '--power-nets', 'PWR',
                   '--power-nets-widths', '0.6')
     said = json.loads(re.search(r'^AUTOROUTE_ANALYSIS: (.*)$', r.stdout, re.M).group(1))
+    knobs = [s['summary']['env_knobs'] for s in doc['route_steps']]
+    check(knobs and all(k.get('KICAD_CHAIN_STEP') == '1' and 'KRT_PARSE_STORE' not in k for k in knobs), 'its steps name the knobs that were set, not the folder the run made', knobs)
     check(doc['analysis'] == said, 'the analysis is the one a dry run states', {k for k in said if doc['analysis'].get(k) != said[k]})
     check((doc['status'], doc['shipped_pass']) == ('route_pass', 'route'), 'the pass that shipped', (doc['status'], doc['shipped_pass']))
     tags = [s['tag'] for s in doc['route_steps']]
