@@ -383,8 +383,10 @@ def derive_part_clearance_keepouts(rules, pcb_data) -> List[dict]:
     the resolver lands on and its value is above the class pair's, which the
     router already keeps. A rule the resolver cannot land on a part's pads
     alone -- a part term under `!`, beside an `||`, `Reference != 'X'` --
-    keeps its NOT honoured line. Sets `rule.honoured` on each rule read."""
-    from design_rules import (_part_confines, _reads_one_part, binds_no_copper_item,
+    keeps its NOT honoured line, unless an `X.Type == 'Pad'` term makes every
+    pair it binds one of a pad: each pad of the board is then asked. Sets
+    `rule.honoured` on each rule read."""
+    from design_rules import (_binds_pads_alone, _part_confines, _reads_one_part, binds_no_copper_item,
                               names_part_of, part_terms)
     from net_queries import expand_pad_layers
     from paste_apertures import pad_has_copper
@@ -414,7 +416,8 @@ def derive_part_clearance_keepouts(rules, pcb_data) -> List[dict]:
         terms = part_terms(rule.condition)
         if term.endswith('.Pad_Number') and not terms:
             continue                  # one pad number across every part
-        if not _part_confines(rule.condition):
+        confined = _part_confines(rule.condition)
+        if not confined and not _binds_pads_alone(rule.condition):
             rule.router_unhonoured = (
                 f"{_ONE_PART_PREFIX}{term}: routed to only where the condition holds "
                 f"on the named parts' pads alone (B.Reference == 'X', "
@@ -432,7 +435,7 @@ def derive_part_clearance_keepouts(rules, pcb_data) -> List[dict]:
         answers: Dict[tuple, dict] = {}
         for key, fp in sorted((getattr(pcb_data, 'footprints', None) or {}).items()):
             ref = rules.footprint_ids.get(key, (key, None))[0]
-            if not fp.pads or not names_part_of(terms, rules.item_for_pad(fp.pads[0])):
+            if not fp.pads or confined and not names_part_of(terms, rules.item_for_pad(fp.pads[0])):
                 continue
             for pad in fp.pads:
                 if not pad_has_copper(pad) or pad.size_x <= 0 or pad.size_y <= 0:
@@ -473,7 +476,7 @@ def derive_part_clearance_keepouts(rules, pcb_data) -> List[dict]:
                             'part_clearance': True,
                             'tracks_allowed': 'track' not in ks,
                             'vias_allowed': 'via' not in ks, 'nets': nset})
-        rule.router_unhonoured = None
+        rule.router_unhonoured, rule.part_keepout = None, True
         if n_pads:
             rule.honoured = (f"honoured as a part keep-out: {len(bound_nets)} net(s) kept "
                              f"{spec['min']:g} mm (copper edge to pad edge) from {n_pads} "
@@ -643,6 +646,53 @@ def pads_shut_in(pcb_data, net_ids, width: float) -> Dict[Tuple[str, float], Dic
                 if shut == len(layers):
                     out.setdefault(key, {}).setdefault(net, []).append(f'{pad.component_ref}.{pad.pad_number}')
     return out
+
+
+def restricted_nets(pcb_data, board_path: Optional[str] = None) -> Dict[str, dict]:
+    """The nets the board's `.kicad_dru` keeps off a copper layer (the track
+    bans `derive_layer_bans` derives) or forbids a through via (`disallow via`
+    / `through_via`, or `via_count (max 0)`): {net name: {'layers': the
+    layers its tracks are kept off, 'via': whether its through via is
+    forbidden, 'rules': the rules that bind it}}, {} on a board with no rules
+    file. The fanout steps route by none of them, so autoroute leaves such a
+    net to the route steps, which do."""
+    path = board_path or getattr(pcb_data, 'source_path', '') or ''
+    if not path or not os.path.isfile(os.path.splitext(path)[0] + '.kicad_dru'):
+        return {}
+    import rules_said
+    from design_rules import DesignRules
+    with rules_said.quietly():
+        dr = DesignRules.from_project(pcb_data, path)
+    if not any('disallow' in r.constraints or 'via_count' in r.constraints
+               for r in dr.rules):
+        return {}
+    copper = list(getattr(pcb_data.board_info, 'copper_layers', None)
+                  or dr.copper_layers or [])
+    out: Dict[str, dict] = {}
+
+    def entry(name):
+        return out.setdefault(name, {'layers': set(), 'via': False, 'rules': set()})
+    for ko in derive_layer_bans(dr, pcb_data):
+        for name in ko['nets']:
+            entry(name)['layers'] |= ko['layers']
+            entry(name)['rules'].add(ko['rule'])
+    for nid, net in pcb_data.nets.items():
+        name = getattr(net, 'name', '')
+        if not nid or not name:
+            continue
+        ban = dr.via_disallow_rule(nid, 'through', copper)
+        vc = dr.resolve('via_count', dr.item_for_net(nid, 'via', via_type='through'),
+                        None, None)
+        if ban is not None:
+            why = ban.name
+        elif vc.max is not None and vc.max <= 0:
+            why = vc.source.replace('rule ', '').strip('"')
+        else:
+            continue
+        entry(name)['via'] = True
+        entry(name)['rules'].add(why)
+    return {name: {'layers': [l for l in copper if l in e['layers']], 'via': e['via'],
+                   'rules': sorted(e['rules'])} for name, e in sorted(out.items())}
 
 
 def derive_layer_bans(rules, pcb_data) -> List[dict]:

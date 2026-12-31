@@ -169,8 +169,8 @@ def _on_board(summaries: Iterable[Dict]) -> List[Dict]:
 #: The keys of `design_rules` that come from one run's config, not the ledger
 #: (`held_open`: the custom rules its descents were held at, for the nets it
 #: left open)
-DESIGN_RULES_PER_RUN = ('unsupported_rules', 'scoped_clearance', 'kicad_refuses_file',
-                        'held_open')
+DESIGN_RULES_PER_RUN = ('unsupported_rules', 'scoped_clearance', 'part_clearance',
+                        'kicad_refuses_file', 'held_open')
 #: The keys of `design_rules` that grade a step's OWN copper against the
 #: board's rules (`design_rules.disclose_step_rules`). Each summary grades the
 #: copper its own pass laid, so a re-stamp of the ledger keeps them; the

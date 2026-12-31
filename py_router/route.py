@@ -3158,13 +3158,13 @@ def _stub_net_finished(net_id, routed_results, pcb_data):
 
 def _rail_widths_pass(pcb_data, output_file, return_results, results_data,
                       write_model, rails, config, input_file=None,
-                      dry_run=False, branch_memo=None):
+                      dry_run=False, branch_memo=None, given=None):
     """The finishing step's pass (`rail_widths.widen_rails`, its text): the
     tracks of ``rails`` ({net name: the power width asked for}), each as wide
     as it fits where it lies, on the written file (CLI) or the write model
     (GUI). No track moves; one is cut where its width changes.
 
-    Left as they are: locked and sense-held copper, the branches to pads that
+    Left as they are: the tracks the board GIVEN has as well (a file), locked and sense-held copper, the branches to pads that
     carry no current (_power_branch_ids), and every net drawn at an impedance
     width or recorded for its geometry (a routed pair, a matched group:
     protected_nets.GEOMETRY_REASONS) -- but a net matched in length, a single
@@ -3257,6 +3257,11 @@ def _rail_widths_pass(pcb_data, output_file, return_results, results_data,
         skip = _power_branch_ids(board, board.segments,
                                  sorted(nm for nm, n in asked.items() if n not in config.feed_nets),
                                  input_file, memo=branch_memo)
+        if given:
+            from kicad_parser import parse_kicad_pcb as _pkgiven
+            from pull_straight import runs_own
+            _free = {id(s) for s in runs_own(board, _pkgiven(given))}
+            skip = {*skip, *(id(s) for s in _own if id(s) not in _free)}
 
         def _len(s):
             return _math.hypot(s.end_x - s.start_x, s.end_y - s.start_y)
@@ -3373,7 +3378,7 @@ def _rail_widths_pass(pcb_data, output_file, return_results, results_data,
 
 def _finish_rails(pcb_data, config, net_ids, input_file, output_file,
                   return_results, json_out, input_signature, layer_clearances,
-                  track_clearances, scoped_rules):
+                  track_clearances, scoped_rules, given=None):
     """--rails-only: THE FINISHING STEP of a chain, on a routed board: its
     power nets' tracks as wide as they fit, and nothing else -- no net is
     routed and no track moves. It comes after every step that lays copper:
@@ -3383,7 +3388,7 @@ def _finish_rails(pcb_data, config, net_ids, input_file, output_file,
     The widths: --power-nets / --power-nets-widths, and for every other net
     the width its route step was given, as the board's records hold it
     (protected_nets.POWER_WIDTHS_KEY); an antenna's line at the width its ohms
-    ask. Returns batch_route's return value."""
+    ask. GIVEN: the board whose own tracks stay as they are. Returns batch_route's return value."""
     from kicad_dru import install_layer_clearances, install_track_clearances
     from net_keepouts import attach as _nk_attach
     from protected_nets import read_power_widths_for_pcb_data
@@ -3416,7 +3421,7 @@ def _finish_rails(pcb_data, config, net_ids, input_file, output_file,
               "records and none given with --power-nets-widths")
     else:
         rec = _rail_widths_pass(pcb_data, output_file, return_results, rd,
-                                None, rails, config, input_file)
+                                None, rails, config, input_file, given=given)
         if rec and rec['nets']:
             # (both judge by the width of the tracks there)
             scope = set(rec['nets'])
@@ -3954,6 +3959,9 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                 # nets' tracks as wide as they fit, nothing routed. Both
                 # fronts (the Route tab's "Only widen the power tracks" box).
                 rails_only: bool = False,
+                # --rails-given (CLI only): the board whose own tracks that
+                # step leaves as they are drawn
+                rails_given: Optional[str] = None,
                 # --class-track-widths: with an explicit --track-width (the
                 # Default class's width this run), a net of another class
                 # still routes at its OWN class width, as it does when
@@ -5101,7 +5109,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
         return _finish_rails(
             pcb_data, config, net_ids, input_file, output_file, return_results,
             json_out, _input_sig1069, layer_clearances, track_clearances,
-            scoped_clearance_rules)
+            scoped_clearance_rules, rails_given)
     if not net_ids:
         # The caller named nets and NOT ONE of them exists on this board. That
         # is an input error, not a no-op: the old soft return wrote an
@@ -8314,6 +8322,10 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                 print(f"  .kicad_dru rule '{_row['rule']}': relaxing, but held at the "
                       f"class value against {_row['held_by_routed_nets']} obstacle "
                       f"group(s) -- {_row['why']} (#1491)")
+        # #2071: the rules bound to one part's pads, kept as keep-outs round them
+        _parts = [r.name for r in getattr(_rules, 'rules', None) or () if r.part_keepout]
+        if _parts:
+            _dr['part_clearance'] = {'rules': _parts}
         summary['design_rules'] = _dr
     except Exception as _dre:                                   # noqa: BLE001
         summary['design_rules'] = {'error': str(_dre)}
@@ -13080,6 +13092,10 @@ For differential pair routing, use route_diff.py:
                              "written all the same. Without it both exit 0. "
                              "Not with --defer-audits, which leaves the "
                              "closing grade to a later step")
+    parser.add_argument("--rails-given", metavar="BOARD",
+                        help="With --rails-only: the board the chain started "
+                             "from; a track it has as well stays as wide as "
+                             "it is drawn")
     parser.add_argument("--defer-audits", action="store_true",
                         help="For an INTERMEDIATE route step of a chain: "
                              "leave the end-of-run passes that only disclose "
@@ -13447,6 +13463,9 @@ For differential pair routing, use route_diff.py:
             parse_keep_away_rules(args.keep_away)
         except ValueError as _kae:
             parser.error(f"--keep-away: {_kae}")
+    if args.rails_given and not (args.rails_only and os.path.isfile(args.rails_given)):
+        parser.error("--rails-given: " + ("goes with --rails-only" if not args.rails_only else
+                                          f"no board at {args.rails_given}"))
     if args.net_priority:
         from net_ordering import parse_net_priorities
         try:
@@ -13819,7 +13838,7 @@ For differential pair routing, use route_diff.py:
                 collect_stats=args.stats,
                 fix_drc_settings=not args.no_fix_drc_settings,
                 defer_audits=args.defer_audits,
-                rails_only=args.rails_only,
+                rails_only=args.rails_only, rails_given=args.rails_given,
                 class_track_widths=args.class_track_widths,
                 net_priority=args.net_priority)
 

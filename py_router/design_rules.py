@@ -433,6 +433,9 @@ class Rule:
     # set by net_keepouts.derive_area_keepouts when the router honours the
     # rule as a net-filtered keep-out: what it honours, for the report
     honoured: Optional[str] = None
+    # #2071: read as keep-outs round the pads of the parts it names
+    # (net_keepouts.derive_part_clearance_keepouts)
+    part_keepout: bool = False
     # #1527: a `disallow` rule the resolver EVALUATES (its condition parses,
     # no rule area) but the routing step does not honour, and why --
     # `unsupported()` lists it while `unsupported` stays None, so check_drc's
@@ -927,6 +930,17 @@ def _part_confines(node) -> bool:
             return false_without(n[1])
         return False
     return false_without(node)
+
+
+def _binds_pads_alone(node) -> bool:
+    """Does an `X.Type == 'Pad'` term ANDed in at the top make one item of every
+    pair the condition holds on a pad?"""
+    if not isinstance(node, tuple) or not node:
+        return False
+    if node[0] == 'and':
+        return any(map(_binds_pads_alone, node[1:]))
+    return (node[0] == 'cmp' and node[1] == '==' and node[2][0] == 'prop' and node[2][2] == 'type'
+            and node[3][0] == 'lit' and str(node[3][1]).lower() == 'pad')
 
 
 def _reads_part(node) -> bool:
