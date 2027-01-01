@@ -691,7 +691,8 @@ def widen_rails(board, config, net_ids, skip=None, stats=None, pours=True, via_h
         most[s.net_id] = max(most[s.net_id], useful.get(id(s), 0.0))
 
     def want_of(s):
-        return max(config.get_net_track_width(s.net_id, s.layer), useful.get(id(s), 0.0))
+        # (a rule's greatest width binds what is of use as it binds what is asked)
+        return config.rule_width_bounds(s.net_id, s.layer, max(config.get_net_track_width(s.net_id, s.layer), useful.get(id(s), 0.0)))
 
     def steps(want, s):
         # (wider than asked: by way of the width that was)

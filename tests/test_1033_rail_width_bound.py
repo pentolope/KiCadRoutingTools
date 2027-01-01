@@ -22,7 +22,8 @@ it. It must stay narrow there; CONTROL: the same board without the rule, or with
 8. a non-plated slot, which is board edge;
 9. a keep-away rule: no more track in the other net's band than before;
 10. a guarded pour (config.pour_barriers) and a user-drawn keep-out, asked of the core;
-11. the smoothing pass and the width pass ask the same function.
+11. the smoothing pass and the width pass ask the same function;
+12. a track_width rule's greatest width, where a supply is drawn wider than asked (useful_widths); CONTROL: it binds another net.
 """
 import contextlib
 import copy
@@ -64,8 +65,8 @@ def rail(y=10.0, x0=5.0, x1=15.0):
     return b
 
 
-def routed(name, text, dru=None, edge=0.2, more=()):
-    """(the narrowest and the widest track of RAIL after route.py, check_drc's rows by type)"""
+def routed(name, text, dru=None, edge=0.2, more=(), net='RAIL'):
+    """(the narrowest and the widest track of NET after route.py, check_drc's rows by type)"""
     src, out, js = (os.path.join(td, name + e) for e in ('.kicad_pcb', '_out.kicad_pcb', '_drc.json'))
     with open(src, 'w', encoding='utf-8') as f:
         f.write(text)
@@ -75,9 +76,9 @@ def routed(name, text, dru=None, edge=0.2, more=()):
     if dru:
         with open(src[:-10] + '.kicad_dru', 'w', encoding='utf-8') as f:
             f.write('(version 1)\n' + dru)
-    check(PY + [os.path.join(ROOT, 'py_router', 'route.py'), src, out, '--rails-only', '--nets', 'RAIL', '--track-width', str(THIN),
-                '--clearance', '0.1', '--power-nets', 'RAIL', '--power-nets-widths', str(WANT), *more], accept=True)
-    w = sorted(round(s.width, 4) for s in parsed(out).segments if parsed(out).nets[s.net_id].name == 'RAIL')
+    check(PY + [os.path.join(ROOT, 'py_router', 'route.py'), src, out, '--rails-only', '--nets', net, '--track-width', str(THIN),
+                '--clearance', '0.1', '--power-nets', net, '--power-nets-widths', str(WANT), *more], accept=True)
+    w = sorted(round(s.width, 4) for s in parsed(out).segments if parsed(out).nets[s.net_id].name == net)
     import subprocess
     subprocess.run(PY + [os.path.join(ROOT, 'py_router', 'check_drc.py'), out, '--clearance', '0.1', '--json', js],
                    capture_output=True, text=True)
@@ -193,6 +194,17 @@ src = {m: open(os.path.join(ROOT, 'py_router', m), encoding='utf-8').read()
 ok('track_clears_fn(board' in src['rail_widths.py']
    and src['pcb_modification.py'].split('def smooth_octolinear_chains(')[1].count('track_clears_fn(pcb_data') == 1,
    '11. one function answers both passes')
+
+# ---- 12
+b = RoutingBoard(w=40, h=30)
+b.pad('J1', 5, 10, '+5V', sx=1.5, sy=1.5)
+b.pad('U1', 15, 10, '+5V', sx=1.5, sy=1.5)
+b.seg(5, 10, 15, 10, '+5V', w=THIN)
+most = '(rule "most" (constraint track_width (min 0.1mm) (max 0.6mm)) (condition "A.NetName == \'%s\'"))'
+_lo, hi, rows = routed('c12', b.text(), dru=most % '+5V', net='+5V', more=('--track-width', str(WANT)))
+ok(WANT <= hi <= 0.6, f'12. no wider than the rule allows: {hi:g} mm, check_drc {rows}')
+_lo, hi, rows = routed('c12_free', b.text(), dru=most % 'X', net='+5V', more=('--track-width', str(WANT)))
+ok(hi > 0.6, f'12. CONTROL: {hi:g} mm where the rule binds another net')
 
 td_.cleanup()
 print(f'FAILED: {len(fails)}' if fails else 'PASSED')
