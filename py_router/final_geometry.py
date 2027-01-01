@@ -633,11 +633,11 @@ def _window_geometry(nl, pts, segs, i, j, path, start_override=False,
             return None
     # a moved end enters what it lands on with its own leg only: a leg inside
     # that barrel or pad already is copper the strict collapse calls removable
-    if end_override and _enters_early(nl, path[-1], path[:-1]):
+    if end_override and _enters_early(nl, path[-1], path[:-1], path[:1]):
         return None
-    if start_override and _enters_early(nl, path[0], path[1:]):
+    if start_override and _enters_early(nl, path[0], path[1:], path[-1:]):
         return None
-    if any(_enters_early(nl, a, (b,)) for a, b in legs):
+    if any(_enters_early(nl, a, (b,), (path[0], path[-1])) for a, b in legs):
         return None
     gone = segs[i:j]
     for P, inner, idx, outside, override in (
@@ -661,15 +661,16 @@ def _window_geometry(nl, pts, segs, i, j, path, start_override=False,
     return entries
 
 
-def _enters_early(nl, target, others):
+def _enters_early(nl, target, others, ends=()):
     """Does any of `others` already lie in the via barrel or pad `target` is
     in? Both read as the strict removal model reads a track end (its width
     clamped to COINCIDENCE_TOL), so a vertex on a barrel's rim is in it. Not
-    where one of the two is the via's middle: the leg to it is kept."""
+    where one of the two is the via's middle, or one of the path's `ends` is:
+    the legs to it are kept."""
     from connectivity import COINCIDENCE_TOL
     reach = COINCIDENCE_TOL / 2.0
     for v in nl.vias:
-        if _key(v.x, v.y) in (_key(*target), *(_key(*p) for p in others)):
+        if _key(v.x, v.y) in (_key(*target), *(_key(*p) for p in (*others, *ends))):
             continue
         if math.hypot(target[0] - v.x, target[1] - v.y) <= v.size / 2.0 + reach and \
                 any(math.hypot(p[0] - v.x, p[1] - v.y) <= v.size / 2.0 + reach

@@ -73,7 +73,7 @@ def board_text():
            '(5 "F.SilkS" user "F.Silkscreen") (1 "F.Mask" user) (13 "F.Paste" user) '
            '(7 "B.SilkS" user "B.Silkscreen") (3 "B.Mask" user) (15 "B.Paste" user))\n'
            '  (setup (pad_to_mask_clearance 0))\n'
-           '  (net 0 "") (net 1 "STAIR") (net 2 "LAND") (net 3 "SLIVER") (net 4 "STEP") (net 5 "STUB") (net 6 "JOINT") (net 7 "BESIDE")\n']
+           '  (net 0 "") (net 1 "STAIR") (net 2 "LAND") (net 3 "SLIVER") (net 4 "STEP") (net 5 "STUB") (net 6 "JOINT") (net 7 "BESIDE") (net 8 "INSIDE")\n']
     out.append(pad_fp('J1', 3, 5, 1, 'STAIR'))
     out.append(pad_fp('J2', 10, 6, 1, 'STAIR'))
     out.append(seg((3, 5), STAIR_START, 1))
@@ -121,6 +121,14 @@ def board_text():
         out.append(seg(a, b, 7))
     out.append('  (via (at 24.9375 7) (size 0.5) (drill 0.25) (layers "F.Cu" "B.Cu") (net 7) (uuid "44444444-0000-0000-0000-000000000003"))\n')
     out.append(seg((24.9375, 7), (28, 7), 7, layer='B.Cu'))
+    # INSIDE: a track that comes to its via's middle by a 0.071 mm piece, all in the via's disc
+    out.append(pad_fp('J17', 27, 15, 8, 'INSIDE'))
+    out.append(pad_fp('J18', 22, 17, 8, 'INSIDE', layer='B.Cu'))
+    out.append(pad_fp('J19', 24, 15.9, 8, 'INSIDE'))
+    for a, b in (((24, 15.9), (27, 15.9)), ((27, 15), (27, 16.8)), ((27, 16.8), (27.05, 16.85)), ((27.05, 16.85), (27.05, 17))):
+        out.append(seg(a, b, 8))
+    out.append('  (via (at 27.05 17) (size 0.5) (drill 0.25) (layers "F.Cu" "B.Cu") (net 8) (uuid "44444444-0000-0000-0000-000000000004"))\n')
+    out.append(seg((27.05, 17), (22, 17), 8, layer='B.Cu'))
     out.append('  (gr_rect (start 0 0) (end 30 20) (stroke (width 0.1) (type default)) '
                '(fill no) (layer "Edge.Cuts") (uuid "22222222-0000-0000-0000-000000000001"))\n)\n')
     return ''.join(out)
@@ -214,6 +222,11 @@ def main():
         print('(i) a via beside a track, joined by a piece of 0.088 mm')
         short = [p for L, p in got.get(7, ()) if math.dist(*p) < 0.1 and (24.9375, 7) not in p]
         check('no short piece but to the middle of the via', not short, f'{got.get(7)}')
+
+        print('(j) a piece of 0.071 mm in the disc of a via, on the way to its middle')
+        its = [p for L, p in got.get(8, ()) if L == 'F.Cu']
+        check('the way still leads to the middle, the last piece alone is short', ('F.Cu', (27.05, 17)) in legs(8) and all(
+            math.dist(*p) >= 0.1 - 1e-6 or (27.05, 17) in p for p in its), f'{its}')
 
         con = subprocess.run(PY + [os.path.join('py_router', 'check_connected.py'), out],
                              capture_output=True, text=True, cwd=REPO).stdout
