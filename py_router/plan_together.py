@@ -3723,6 +3723,19 @@ def at_rule_width(config, nids):
     return replace(config, track_width=w, net_layer_widths=own)
 
 
+def at_own_rules(config, nids):
+    """THE SETTINGS `config` WITH THE CLEARANCE RULES READ FOR THE NETS `nids` ALONE. The run's hold every obstacle as far off as any net of
+    the run has to keep (#1491), and a net set apart by such a rule is none of the plan's (_kept_apart): so one net of 24 V asking 0.6 mm in
+    the run closed every pin beside a ground pin to the signals it is not planned with, and they had no way in the plan (#1618 has it for
+    one net's retry, net_rescue.own_requirement_config)"""
+    its = getattr(config, 'scoped_clearance', None)
+    if its is None or len(its.reps) < 2:
+        return config
+    from dataclasses import replace
+    from kicad_dru import ScopedClearanceInstall
+    return replace(config, scoped_clearance=ScopedClearanceInstall(its.sc, nids, config.net_clearances, its.fab_floor))
+
+
 def rule_width(config, nid):
     """the width a custom rule of the board holds the net's track to along its whole route, on the layer it asks the most on, where
     that is above the run's track; else the run's track. Such a net is planned at the run's track with so much more
@@ -3882,6 +3895,7 @@ def _plan_of(pcb_data, config, net_ids, net_clearances=None, tap_ids=(), progres
                 json.dump(dict(nets=0, planned=0, boxed=[], shared=[], close=[], partial=[], rounds=0), f)
             raise SystemExit(0)
         return
+    of_plan = at_own_rules(of_plan, ids + sorted(taps))
     import route_trace
     route_trace.plan_watch(pcb_data)
     base = plan_base(pcb_data, of_plan, ids + sorted(taps), ncl)
