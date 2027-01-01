@@ -654,7 +654,10 @@ def _window_geometry(nl, pts, segs, i, j, path, start_override=False,
             continue
         legs_p = nl.legs_at(_key(*P), exclude=gone) + [inner]
         if len(legs_p) >= 2:
-            if not joint_ok(P, legs_p):
+            # no leg meets a track at 45 or 90 degrees that was drawn at another angle
+            if not joint_ok(P, legs_p) and not (
+                    override and len(legs_p) == 2 and turn(P, *legs_p) <= 90.0 + ANGLE_TOL_DEG
+                    and not octolinear(legs_p[0][0] - P[0], legs_p[0][1] - P[1])):
                 return None
         else:
             tee = nl.tee_legs(P, None, exclude=gone)
@@ -961,6 +964,19 @@ def _end_targets(nl, p, seg):
     return out
 
 
+def _left_tip(ed, nl, p, seg):
+    """The loose end of a track that stays as it was drawn, where the lone end p
+    of `seg` lands on its body: KiCad calls the end past p dangling."""
+    host = nl.body_host(p, seg)
+    if host is None or ed.editable(host) or nl.inside_pad(p) or nl.in_via_disc(p):
+        return None
+    ends = [e for e in ((host.start_x, host.start_y), (host.end_x, host.end_y))
+            if len(nl.adj.get(_key(*e), ())) == 1 and not nl.inside_pad(e) and not nl.in_via_disc(e)
+            and all(o in (host, seg) for o in nl.near_segs(e, 0.0)
+                    if _pt_seg(*e, o.start_x, o.start_y, o.end_x, o.end_y) <= o.width / 2.0)]
+    return ends[0] if len(ends) == 1 else None
+
+
 def _pad_slides(nl, pts, segs):
     """Where a chain's lone start inside a pad may move within that pad: its
     own point, the pad's anchor, and the feet on the pad of the octolinear
@@ -1028,7 +1044,8 @@ def _repair_chain(ed, nl, pts, segs, failed):
             memo = ('end', _key(*p), _key(*nl.far(seg, _key(*p))))
             if memo in failed:
                 continue
-            targets = _end_targets(nl, p, seg)
+            tip = _left_tip(ed, nl, p, seg)
+            targets = [tip] if tip else _end_targets(nl, p, seg)
             if not targets:
                 continue
             if pinned is None:

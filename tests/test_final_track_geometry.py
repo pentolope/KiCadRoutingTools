@@ -5,7 +5,8 @@ outside a via lands on the via centre, a sub-0.1 mm sliver between two
 joins a neighbour, a fan-out's via nothing goes on from is taken out with its
 stub, a branch leaves a joint where its corners are of 45 or 90 degrees, and
 a detour between a via and a track that runs over it goes, and two parallel
-runs a short jog joins in a narrow passage come to lie on one line.
+runs a short jog joins in a narrow passage come to lie on one line, and a track
+that landed on the body of one as drawn goes on from that one's loose end.
 What the board --given has as well stays as it was drawn.
 
     python3 tests/test_final_track_geometry.py
@@ -75,7 +76,7 @@ def board_text():
            '(7 "B.SilkS" user "B.Silkscreen") (3 "B.Mask" user) (15 "B.Paste" user))\n'
            '  (setup (pad_to_mask_clearance 0))\n'
            '  (net 0 "") (net 1 "STAIR") (net 2 "LAND") (net 3 "SLIVER") (net 4 "STEP") (net 5 "STUB") (net 6 "JOINT") (net 7 "BESIDE") (net 8 "INSIDE") (net 9 "MIDWAY") (net 10 "NECK") '
-           '(net 11 "W1") (net 12 "W2") (net 13 "W3") (net 14 "W4")\n']
+           '(net 11 "W1") (net 12 "W2") (net 13 "W3") (net 14 "W4") (net 15 "LOOSE")\n']
     out.append(pad_fp('J1', 3, 5, 1, 'STAIR'))
     out.append(pad_fp('J2', 10, 6, 1, 'STAIR'))
     out.append(seg((3, 5), STAIR_START, 1))
@@ -148,6 +149,12 @@ def board_text():
         out.append(seg(a, b, 10, w=w))
     out.append(pad_fp('W3', round(14.265 + GAP + 0.5, 4), 27.4, 13, 'W3'))
     out.append(pad_fp('W4', round(13.78 - GAP - 0.5, 4), 24.95, 14, 'W4'))
+    # LOOSE: a track the board came with, its end drawn loose at 31 degrees, joined 0.58 mm before that end
+    out.append(pad_fp('J24', 20, 23, 15, 'LOOSE'))
+    out.append(pad_fp('J25', 22.5, 27, 15, 'LOOSE'))
+    for a, b in DRAWN:
+        out.append(seg(a, b, 15, w=0.25))
+    out.append(seg((22.5, 23.3), (22.5, 27), 15))
     out.append('  (gr_rect (start 0 0) (end 30 30) (stroke (width 0.1) (type default)) '
                '(fill no) (layer "Edge.Cuts") (uuid "22222222-0000-0000-0000-000000000001"))\n)\n')
     return ''.join(out)
@@ -166,6 +173,7 @@ def tracks(path):
 
 
 widths = {}
+DRAWN = ((20, 23), (22, 23)), ((22, 23), (23, 23.6))
 GAP = 0.2       # the clearance of the project
 
 
@@ -186,7 +194,7 @@ def main():
         start = os.path.join(td, 'start.kicad_pcb')
         open(start, 'w', encoding='utf-8').write(''.join(
             ln for ln in board_text().splitlines(True)
-            if not ln.lstrip().startswith(('(segment', '(via'))))
+            if not ln.lstrip().startswith(('(segment', '(via')) or '(net 15) (uuid' in ln and '(width 0.25)' in ln))
         human, out = os.path.join(td, 'human.kicad_pcb'), os.path.join(td, 'out.kicad_pcb')
 
         def ran(to, given):
@@ -258,6 +266,11 @@ def main():
             ((14, 24.1), (12.3, 22.4)), ((12.3, 22.4), (10, 22.4))), f'{got.get(10)}')
         check('...with its width', widths.get((10, frozenset(((14, 27), (14, 24.1))))) == 0.425 and
               widths.get((10, frozenset(((14, 24.1), (12.3, 22.4))))) == 0.5)
+
+        print('(m) a track that lands on the body of a drawn one, short of its loose end')
+        check('the drawn one stays', as_set(*DRAWN) <= got.get(15, set()), f'{got.get(15)}')
+        check('...and goes on from its end', len(legs(15).get(('F.Cu', (23, 23.6)), ())) == 2 and
+              ('F.Cu', (22.5, 23.3)) not in legs(15), f'{got.get(15)}')
 
         con = subprocess.run(PY + [os.path.join('py_router', 'check_connected.py'), out],
                              capture_output=True, text=True, cwd=REPO).stdout

@@ -232,6 +232,11 @@ REFUSED_TOOLS = {
         'by spokes (autoroute\'s last step on the ground); the plan\'s `finish` '
         'step (autoroute.py --finish) runs it. By itself: run it on the CLI over '
         'the board the plan leaves, with --given the board the plan started from'),
+    'final_geometry.py': (
+        'ends every track of the finished board on what it joins and takes out '
+        'the short pieces (autoroute\'s step for --clean-geometry); no plan step '
+        'does it. By itself: run it on the CLI over the board the plan leaves, '
+        'with --given the board the plan started from'),
     # The awx bus router's stages and benches. route_bus.py, the one that sits
     # in a board's chain (the bus step), converts to a `bus` step; these build
     # or replay research benches, or are a stage of it.

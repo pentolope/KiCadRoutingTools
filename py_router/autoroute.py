@@ -4595,7 +4595,7 @@ def route_passes(ch, a, L, costs, effort_factor=2.0, finish=False, rip=(), rerou
             return ch.run('route', args, tag, parent=parent, hold=True, fewer=fewer)[0]
         start, out, its = ch.cur, None, None
         lost = best[0]['open_nets'] if best and best[0] else None
-        calls = caller.calls_in_order(a, groups, lost, caller.reach_of(ch.cur, lost) if lost and len(groups) > 1 else None,
+        calls = caller.calls_in_order(a, groups, lost, caller.reach_of(ch.cur, lost) if lost and a.get('one_call') else None,
                                       joint=tag == LAST_PASSES[0])
         for j, nets in enumerate(calls):
             last = j == len(calls) - 1
@@ -5306,7 +5306,7 @@ def whole_chain(args, a, plan, src, out, work, row=None, stands=None, buses=None
     ch, final, grade = run_plan(src, out, a, work, finish=args.finish,
                                 effort_factor=args.effort_factor,
                                 keep_placement=args.keep_placement,
-                                given=args.given and os.path.abspath(args.given), row=row, stands=stands, buses=buses, route_json=bool(args.json_out))
+                                given=args.given and os.path.abspath(args.given), row=row, stands=stands, buses=buses, route_json=bool(getattr(args, 'json_out', None)))
     ch.end_step()
     r = Routed(ch, a, plan, work)
     r.died = '; '.join(f'{tag}: {why}' for tag, why in route_deaths(ch).items())
