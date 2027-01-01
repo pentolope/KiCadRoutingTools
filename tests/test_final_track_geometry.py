@@ -4,7 +4,8 @@ outside a via lands on the via centre, a sub-0.1 mm sliver between two
 (almost) collinear pieces merges into one track, a sub-0.1 mm width step
 joins a neighbour, a fan-out's via nothing goes on from is taken out with its
 stub, a branch leaves a joint where its corners are of 45 or 90 degrees, and
-a detour between a via and a track that runs over it goes.
+a detour between a via and a track that runs over it goes, and two parallel
+runs a short jog joins in a narrow passage come to lie on one line.
 What the board --given has as well stays as it was drawn.
 
     python3 tests/test_final_track_geometry.py
@@ -73,7 +74,8 @@ def board_text():
            '(5 "F.SilkS" user "F.Silkscreen") (1 "F.Mask" user) (13 "F.Paste" user) '
            '(7 "B.SilkS" user "B.Silkscreen") (3 "B.Mask" user) (15 "B.Paste" user))\n'
            '  (setup (pad_to_mask_clearance 0))\n'
-           '  (net 0 "") (net 1 "STAIR") (net 2 "LAND") (net 3 "SLIVER") (net 4 "STEP") (net 5 "STUB") (net 6 "JOINT") (net 7 "BESIDE") (net 8 "INSIDE")\n']
+           '  (net 0 "") (net 1 "STAIR") (net 2 "LAND") (net 3 "SLIVER") (net 4 "STEP") (net 5 "STUB") (net 6 "JOINT") (net 7 "BESIDE") (net 8 "INSIDE") (net 9 "MIDWAY") (net 10 "NECK") '
+           '(net 11 "W1") (net 12 "W2") (net 13 "W3") (net 14 "W4")\n']
     out.append(pad_fp('J1', 3, 5, 1, 'STAIR'))
     out.append(pad_fp('J2', 10, 6, 1, 'STAIR'))
     out.append(seg((3, 5), STAIR_START, 1))
@@ -129,7 +131,24 @@ def board_text():
         out.append(seg(a, b, 8))
     out.append('  (via (at 27.05 17) (size 0.5) (drill 0.25) (layers "F.Cu" "B.Cu") (net 8) (uuid "44444444-0000-0000-0000-000000000004"))\n')
     out.append(seg((27.05, 17), (22, 17), 8, layer='B.Cu'))
-    out.append('  (gr_rect (start 0 0) (end 30 20) (stroke (width 0.1) (type default)) '
+    # MIDWAY: a 0.05 mm jog between two 45-degree runs, in a passage neither's line goes through whole
+    out.append(pad_fp('J20', 5, 28, 9, 'MIDWAY'))
+    out.append(pad_fp('J21', 6.15, 22, 9, 'MIDWAY'))
+    its = (5, 28), (5, 25.1), (5.1, 25), (5.1, 24.95), (6.15, 23.9), (6.15, 22)
+    for a, b in zip(its, its[1:]):
+        out.append(seg(a, b, 9))
+    n = (0.1 + GAP + 0.01) / math.sqrt(2)
+    out.append(pad_fp('W1', round(5.05 - n - 0.5, 4), round(25.025 - n - 0.5, 4), 11, 'W1'))
+    out.append(pad_fp('W2', round(5.15 + n + 0.5, 4), round(24.925 + n + 0.5, 4), 12, 'W2'))
+    # NECK: a 0.425 mm neck with a 0.071 mm jog to a 0.5 mm track, which fits on neither's line
+    out.append(pad_fp('J22', 12.5, 28.2, 10, 'NECK'))
+    out.append(pad_fp('J23', 10, 22.4, 10, 'NECK'))
+    its = (12.5, 28.2), (13.4, 28.2), (14, 27.6), (14, 27), (14, 24.6), (14.05, 24.55), (14.05, 24.15), (12.3, 22.4), (10, 22.4)
+    for (a, b), w in zip(zip(its, its[1:]), (0.5, 0.5, 0.5, 0.425, 0.425, 0.5, 0.5, 0.5)):
+        out.append(seg(a, b, 10, w=w))
+    out.append(pad_fp('W3', round(14.265 + GAP + 0.5, 4), 27.4, 13, 'W3'))
+    out.append(pad_fp('W4', round(13.78 - GAP - 0.5, 4), 24.95, 14, 'W4'))
+    out.append('  (gr_rect (start 0 0) (end 30 30) (stroke (width 0.1) (type default)) '
                '(fill no) (layer "Edge.Cuts") (uuid "22222222-0000-0000-0000-000000000001"))\n)\n')
     return ''.join(out)
 
@@ -147,6 +166,7 @@ def tracks(path):
 
 
 widths = {}
+GAP = 0.2       # the clearance of the project
 
 
 def as_set(*pairs, layer='F.Cu'):
@@ -227,6 +247,17 @@ def main():
         its = [p for L, p in got.get(8, ()) if L == 'F.Cu']
         check('the way still leads to the middle, the last piece alone is short', ('F.Cu', (27.05, 17)) in legs(8) and all(
             math.dist(*p) >= 0.1 - 1e-6 or (27.05, 17) in p for p in its), f'{its}')
+
+        print('(k) a jog of 0.05 mm in a passage neither run it joins goes through')
+        check('one run midway between the two', got.get(9) == as_set(
+            ((5, 28), (5, 25.075)), ((5, 25.075), (6.15, 23.925)), ((6.15, 23.925), (6.15, 22))), f'{got.get(9)}')
+
+        print('(l) a jog of 0.071 mm between a neck and a wider track that does not fit on its line')
+        check('the neck goes on to the corner', got.get(10) == as_set(
+            ((12.5, 28.2), (13.4, 28.2)), ((13.4, 28.2), (14, 27.6)), ((14, 27.6), (14, 27)), ((14, 27), (14, 24.1)),
+            ((14, 24.1), (12.3, 22.4)), ((12.3, 22.4), (10, 22.4))), f'{got.get(10)}')
+        check('...with its width', widths.get((10, frozenset(((14, 27), (14, 24.1))))) == 0.425 and
+              widths.get((10, frozenset(((14, 24.1), (12.3, 22.4))))) == 0.5)
 
         con = subprocess.run(PY + [os.path.join('py_router', 'check_connected.py'), out],
                              capture_output=True, text=True, cwd=REPO).stdout

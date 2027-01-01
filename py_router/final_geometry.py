@@ -45,7 +45,7 @@ def _snap(p):
 
 
 def turn(corner, a, b):
-    """The ROUTE.ANGLE_STYLE turn at `corner` between legs ending at a, b."""
+    """The turn at `corner` between legs ending at a, b."""
     v1 = (a[0] - corner[0], a[1] - corner[1])
     v2 = (b[0] - corner[0], b[1] - corner[1])
     l1, l2 = math.hypot(*v1), math.hypot(*v2)
@@ -443,9 +443,11 @@ class _Editor:
             self.board._foreign_seg_arr_cache = None
 
     def replace(self, nl, old, new_pts, width):
+        """`width`: of every new piece, or one for each."""
+        widths = width if isinstance(width, list) else [width] * (len(new_pts) - 1)
         new = [Segment(start_x=a[0], start_y=a[1], end_x=b[0], end_y=b[1],
-                       width=width, layer=nl.layer, net_id=nl.net_id)
-               for a, b in zip(new_pts, new_pts[1:])]
+                       width=w, layer=nl.layer, net_id=nl.net_id)
+               for a, b, w in zip(new_pts, new_pts[1:], widths)]
         for s in old:
             self.gone[id(s)] = s
             if id(s) in self.added:
@@ -1074,6 +1076,83 @@ def _repair_chain(ed, nl, pts, segs, failed):
 _SWEEPS = 3
 
 
+def _run_from(ed, nl, leg, k):
+    """The straight run that goes on from `leg` at its end k, over steps of
+    width, and the track behind it: (points from k on, segments), the last of
+    both being that track's. None where a joint on the way is held."""
+    pts, segs = [(k[0] / 1e6, k[1] / 1e6)], []
+    prev = leg
+    while not nl.anchor(k, widths=False):
+        s = next(t for t in nl.adj[k] if t is not prev)
+        if not ed.editable(s) or s is leg or any(s is t for t in segs):
+            return None
+        segs.append(s)
+        pts.append(nl.far(s, k))
+        if len(segs) > 1 and abs(turn(pts[-2], pts[-3], pts[-1]) or 0.0) > ANGLE_TOL_DEG:
+            return pts, segs
+        prev, k = s, _key(*pts[-1])
+    return None
+
+
+def _align_runs(ed, nl, leg):
+    """Put the two parallel runs a short `leg` joins on one line, where no
+    window of the grid's own lines does: the line of either or the one midway,
+    each track with its width, else a run shorter than the narrower track it
+    meets with that one's."""
+    ends = (leg.start_x, leg.start_y), (leg.end_x, leg.end_y)
+    got = [_run_from(ed, nl, leg, _key(*e)) for e in ends]
+    if None in got:
+        return False
+    (pa, sa), (pb, sb) = got
+    d = (pb[1][0] - pb[0][0], pb[1][1] - pb[0][1])
+    L = math.hypot(*d)
+    if L < _EPS or abs(turn(pb[0], (pb[0][0] + pa[1][0] - pa[0][0], pb[0][1] + pa[1][1] - pa[0][1]), pb[1]) or 0.0) > ANGLE_TOL_DEG:
+        return False
+    d = (d[0] / L, d[1] / L)
+    along = lambda p: p[0] * d[0] + p[1] * d[1]                                                             # noqa: E731
+    pts, segs = pa[::-1] + pb, sa[::-1] + [leg] + sb
+    if _pinned(nl, segs):
+        return False
+    runs = [s.width for s in sa[-2::-1]], [s.width for s in sb[:-1]]
+    plans = [runs]
+    for k, (slim, neck, run) in enumerate(((sb[0].width, pb, pa), (sa[0].width, pa, pb))):
+        if min(runs[k]) > slim and math.dist(run[0], run[-2]) < math.dist(neck[0], neck[1]):
+            plans.append(([slim] * len(runs[0]), runs[1]) if k == 0 else (runs[0], [slim] * len(runs[1])))
+    for wa, wb in plans:
+        # the leg goes to the narrower of the two it joins
+        joint = ends[0] if wa[-1] > wb[0] else ends[1]
+        for t in (1.0, 0.0, 0.5):
+            o = (ends[0][0] + t * (ends[1][0] - ends[0][0]), ends[0][1] + t * (ends[1][1] - ends[0][1]))
+            on = lambda p: _snap((o[0] + (along(p) - along(o)) * d[0], o[1] + (along(p) - along(o)) * d[1]))  # noqa: E731,B023
+            first, last = (_line_cross(o, (o[0] + d[0], o[1] + d[1]), q[-2], q[-1]) for q in (pa, pb))
+            if first is None or last is None:
+                continue
+            path = [_snap(first)] + [on(p) for p in pa[-3:0:-1]] + [on(joint)] + [on(p) for p in pb[1:-2]] + [_snap(last)]
+            widths = [*wa, *wb]
+            for q in range(len(widths) - 1, 0, -1):
+                if widths[q] == widths[q - 1]:
+                    del widths[q], path[q]
+            path = [pa[-1]] + path + [pb[-1]]
+            widths = [sa[-1].width] + widths + [sb[-1].width]
+            at = [along(p) for p in path[1:-1]]
+            if any(y - x < MIN_TRACK_FRAGMENT - _EPS for x, y in zip(at, at[1:])):
+                continue
+            if any((q[0] - p[0]) * (z[0] - y[0]) + (q[1] - p[1]) * (z[1] - y[1]) <= 0 or
+                   math.dist(p, q) < MIN_TRACK_FRAGMENT - _EPS and not nl.entry(p, q)
+                   for p, q, y, z in ((path[0], path[1], pa[-1], pa[-2]), (path[-2], path[-1], pb[-2], pb[-1]))):
+                continue
+            if any(_enters_early(nl, a, (b,), (path[0], path[-1])) for a, b in zip(path, path[1:])):
+                continue
+            if not _keeps_custody(nl, pts, segs, 0, len(segs), path, min(widths)) or \
+                    not all(ed.clears(*a, *b, nl.layer, nl.net_id, w) for a, b, w in zip(path, path[1:], widths)) or \
+                    _splits_pours(ed, nl, segs, path, max(widths)):
+                continue
+            ed.replace(nl, segs, path, widths)
+            ed.stats['runs_aligned'] += 1
+            return True
+    return False
+
+
 def _repair_net_layer(ed, net_id, layer):
     nl = ed.view(net_id, layer)
     failed = set()
@@ -1083,6 +1162,10 @@ def _repair_net_layer(ed, net_id, layer):
             _repair_chain(ed, nl, pts, segs, failed)
         if len(ed.added) + len(ed.removed) == edits:
             break
+    for s in list(nl.segs.values()):
+        a, b = (s.start_x, s.start_y), (s.end_x, s.end_y)
+        if id(s) in nl.segs and ed.editable(s) and math.dist(a, b) < MIN_TRACK_FRAGMENT - _EPS and not nl.entry(a, b):
+            _align_runs(ed, nl, s)
     return nl
 
 
