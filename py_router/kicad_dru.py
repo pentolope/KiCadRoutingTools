@@ -69,6 +69,7 @@ PR #555). Retagging them would have removed the one accurate pointer.
 """
 
 import copy
+import functools
 import os
 import re
 from typing import Dict, List, NamedTuple, Optional, Tuple
@@ -237,6 +238,13 @@ def _parse_nodes(tokens):
     return cur
 
 
+@functools.lru_cache(maxsize=4)
+def dru_nodes(text: str):
+    """`_parse_nodes` of a .kicad_dru's text, kept: every step of a run, and every
+    fan-out of a rescue, asks the same file again. Read, never changed."""
+    return _parse_nodes(_tokenize(text))
+
+
 def _rule_layers(rule, copper_layers, notes) -> Optional[List[str]]:
     """Resolve a rule's layer scope to concrete copper layers, or None when the
     scope uses constructs outside the honored subset (rule must be skipped)."""
@@ -336,7 +344,7 @@ def _parse_dru_full(text: str, copper_layers: List[str]):
         if not _no_copper_memo:
             _no_copper_memo.append(_no_copper_rule_orders(text))
         return _no_copper_memo[0]
-    for order, node in enumerate(_parse_nodes(_tokenize(text))):
+    for order, node in enumerate(dru_nodes(text)):
         if not isinstance(node, list) or not node or node[0] != "rule":
             continue
         name = node[1] if len(node) > 1 and not isinstance(node[1], list) else "?"
@@ -793,7 +801,7 @@ def parse_dru_length_rules(text: str, kinds=('length',), time_domain: bool = Fal
     honoured or not."""
     rules: List[LengthRule] = []
     notes: List[str] = []
-    for node in _parse_nodes(_tokenize(text)):
+    for node in dru_nodes(text):
         if not isinstance(node, list) or not node or node[0] != "rule":
             continue
         name = node[1] if len(node) > 1 and not isinstance(node[1], list) else "?"

@@ -446,6 +446,8 @@ class Rule:
     # (#1690, `kicad_condition_refusal`). It says nothing of whether this tool
     # reads the rule: `unsupported` does.
     kicad_refused: Optional[str] = None
+    # {id of a condition: (it, `kicad_dru.name_terms_joined` of it)}, what `_rule_matches` reads
+    joined: dict = field(default_factory=dict, repr=False, compare=False)
     # the condition ANDs in AB.isCoupledDiffPair() (#1293): the rule binds a
     # diff pair's P against its own N
     coupled: bool = False
@@ -573,8 +575,8 @@ def validate_dru_structure(text: str) -> None:
         raise ValueError('unterminated quoted string in custom rules')
     if depth:
         raise ValueError('unclosed parenthesis in custom rules')
-    from kicad_dru import _tokenize, _parse_nodes
-    for node in _parse_nodes(_tokenize(text)):
+    from kicad_dru import dru_nodes
+    for node in dru_nodes(text):
         if (not isinstance(node, list) or not node
                 or not isinstance(node[0], str) or node[0] not in ('version', 'rule')):
             raise ValueError('unsupported top-level form in custom rules')
@@ -600,10 +602,10 @@ def parse_dru(text: str) -> Tuple[List[Rule], List[str]]:
     step holds its copper to it anyway, or farther off where it is told to, and the
     fill model reads it as the board's distance (fix_kicad_drc_settings.EDGE_RULE)."""
     from fix_kicad_drc_settings import EDGE_RULE
-    from kicad_dru import _tokenize, _parse_nodes
+    from kicad_dru import dru_nodes
     rules: List[Rule] = []
     notes: List[str] = []
-    for order, node in enumerate(_parse_nodes(_tokenize(text))):
+    for order, node in enumerate(dru_nodes(text)):
         if not isinstance(node, list) or not node or node[0] != 'rule':
             continue
         name = node[1] if len(node) > 1 and not isinstance(node[1], list) else '?'
@@ -833,6 +835,7 @@ _PART_FUNCS = {'memberoffootprint': 'memberOfFootprint', 'memberofsheet': 'membe
                'memberofsheetorchildren': 'memberOfSheetOrChildren', 'getfield': 'getField'}
 
 
+@functools.lru_cache(maxsize=4096)
 def _reads_one_part(node) -> Optional[str]:
     """The first term of a parsed condition that scopes it to one pad or one
     part (A.Pad_Number, memberOfFootprint(), memberOfSheet()), or None."""
@@ -1191,6 +1194,7 @@ class _KiCadCompile:
         return self.OTHER
 
 
+@functools.lru_cache(maxsize=4096)
 def kicad_condition_refusal(src: str) -> Optional[str]:
     """Why KiCad cannot compile a `.kicad_dru` condition, or None. Measured on
     kicad-cli 10.0.6: a file holding such a condition, in any position, enforces
@@ -1252,10 +1256,10 @@ def dru_refusals(text: str, rules: Sequence['Rule']) -> List[dict]:
     """[{'rule', 'reason'}] for each thing in a `.kicad_dru` that makes KiCad
     enforce none of its rules (#1690), [] when it loads the file. `rule` is ''
     for a fault of the file itself."""
-    from kicad_dru import _tokenize, _parse_nodes
+    from kicad_dru import dru_nodes
     out = []
     try:
-        nodes = _parse_nodes(_tokenize(text))
+        nodes = dru_nodes(text)
     except Exception:                                          # noqa: BLE001
         nodes = []
     if not any(isinstance(n, list) and n and n[0] == 'version' for n in nodes):
@@ -1452,17 +1456,27 @@ def parse_condition(src: str, areas: bool = False, courtyards: bool = False):
     KiCad's "keep pairs apart" rule, which binds everything but the pair's
     own partner). OR'ed or compared it raises Unsupported, so such a rule
     stays unread rather than half-read."""
+    node, why = _condition_read(src, areas, courtyards)
+    if why is not None:
+        raise Unsupported(why)
+    return node
+
+
+@functools.lru_cache(maxsize=4096)
+def _condition_read(src: str, areas: bool, courtyards: bool):
+    """`parse_condition`'s (AST, None), or (None, why it is not read): kept, for the
+    same file is read at every step of a run"""
     try:
         node = _Parser(src, areas=areas, courtyards=courtyards).parse()
     except Unsupported as e:
         # a condition this reader does not read that KiCad refuses as well: the
         # second is the one a user has to act on (and "KiCad will still enforce
         # it", which report_lines says of the first, would not be so)
-        raise Unsupported(kicad_condition_refusal(src) or str(e)) from None
+        return None, kicad_condition_refusal(src) or str(e)
     if _contains_coupled(node) and _coupled_terms(node) is None:
-        raise Unsupported("AB.isCoupledDiffPair() is modelled only as a "
-                          "term ANDed into the condition, or its negation")
-    return node
+        return None, ("AB.isCoupledDiffPair() is modelled only as a "
+                      "term ANDed into the condition, or its negation")
+    return node, None
 
 
 def parse_condition_maybe(src: Optional[str]):
@@ -1540,6 +1554,7 @@ def _contains_coupled(node) -> bool:
     return any(_contains_coupled(c) for c in node[1:] if isinstance(c, tuple))
 
 
+@functools.lru_cache(maxsize=4096)
 def _coupled_terms(node):
     """(positive, negated): whether the condition ANDs in AB.isCoupledDiffPair()
     and whether it ANDs in its negation, or None when a coupled node sits
@@ -2029,6 +2044,11 @@ def _rule_matches(rule: Rule, a: RuleItem, b: Optional[RuleItem],
     condition = rule.condition if condition is None else condition
     if condition is None:
         return True
+    held = rule.joined.get(id(condition))
+    if held is None or held[0] is not condition:
+        from kicad_dru import name_terms_joined
+        held = rule.joined[id(condition)] = (condition, name_terms_joined(condition))
+    condition = held[1]
     # KiCad's DRC_RULE_CONDITION::EvaluateFor: "Conditions are commutative" --
     # a two-item condition that fails as (A, B) is tried again as (B, A).
     for x, y in ((a, b), (b, a)) if b is not None else ((a, b),):

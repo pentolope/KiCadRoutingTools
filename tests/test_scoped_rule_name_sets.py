@@ -10,7 +10,9 @@ took more than ten minutes on a board of 191 nets under 26 rules.
      of items over names in, out of and matched by a wildcard of the lists;
   2. two nets every rule lists together have one signature and nets the rules
      tell apart do not: `pair_value` agrees with a resolver that shares nothing;
-  3. route groups: one per group of nets, priced in a handful of evaluations.
+  3. route groups: one per group of nets, priced in a handful of evaluations;
+  4. the resolver answers by the joined terms as by the condition;
+  5. a file is read once for all the steps and fan-outs of a run that ask it.
 
     python3 tests/test_scoped_rule_name_sets.py
 """
@@ -91,8 +93,8 @@ def main():
         for (ta, pa), (tb, pb) in itertools.product(kinds, repeat=2):
             got, want = sc.pair_value(i, ta, j, tb, pa, pb), None
             for r in sc.rules:
-                if DR._rule_matches(r, sc._item(i, ta, pa), sc._item(j, tb, pb), None, ['F.Cu', 'B.Cu'],
-                                    ('clearance', frozenset())):
+                x, y = sc._item(i, ta, pa), sc._item(j, tb, pb)
+                if DR._eval(r.condition, x, y, None) or DR._eval(r.condition, y, x, None):
                     want = r.constraints['clearance']['min']
             bad += (got and got[0]) != want
     check(not bad, f'pair_value agrees with every rule asked pair by pair ({bad} differ)')
@@ -112,6 +114,33 @@ def main():
     check(sorted(HI[1:3] + HI[4:]) in got and sorted(LO[3:]) in got and ['LAST', 'OTHER'] in got,
           f'the nets of a group are routed together ({[len(g) for g in got]})')
     check(n[0] <= 11 ** 2 * 10 * len(RULES), f'{n[0]} evaluations for {len(ids)} nets')
+
+    print('4. the resolver')
+    dr = DR.DesignRules.from_project(pcb, path)
+    bad = 0
+    for i, j in itertools.product(ids, repeat=2):
+        for (ta, pa), (tb, pb) in itertools.product(kinds, repeat=2):
+            x, y = sc._item(i, ta, pa), sc._item(j, tb, pb)
+            want = [r.constraints['clearance']['min'] for r in dr.rules
+                    if DR._eval(r.condition, x, y, None) or DR._eval(r.condition, y, x, None)]
+            c = dr.resolve('clearance', x, y)
+            bad += (c.min_rule is not None) != bool(want) or bool(want) and c.min != want[-1]
+    check(not bad, f'every pair of items ({bad} differ)')
+
+    print('5. one reading')
+    n, asked = [0], []
+    read, compile_ = KD._tokenize, DR._KiCadCompile.run
+    KD._tokenize = lambda text: n.__setitem__(0, n[0] + 1) or read(text)
+    DR._KiCadCompile.run = lambda self: asked.append(1) or compile_(self)
+    try:
+        KD.dru_nodes.cache_clear()
+        DR.kicad_condition_refusal.cache_clear()
+        two = [DR.DesignRules.from_project(pcb, path) for _ in range(2)]
+    finally:
+        KD._tokenize, DR._KiCadCompile.run = read, compile_
+    check(n[0] == 1 and len(asked) == len(RULES), f'{n[0]} reading(s), {len(asked)} condition(s) asked')
+    check(two[0].rules == two[1].rules and not any(a is b for a, b in zip(two[0].rules, two[1].rules)),
+          'each resolver has rules of its own')
     if FAILS:
         print(f'FAILED: {len(FAILS)}')
         return 1
